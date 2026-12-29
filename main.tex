@@ -1,0 +1,1696 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[letterpaper,hmargin=1.04in,vmargin=1in,footskip=30pt]{geometry}
+\usepackage{lmodern}
+\usepackage{amsmath,amsthm}
+\usepackage{unicode-math}
+\setmathfont{latinmodern-math.otf}
+\usepackage{enumitem}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Deterministic relative approximation of permanents by a regularized determinant bound},
+  pdfauthor={Peiwei Wu and Qian Peng},
+  pdfsubject={Approximate counting of weighted perfect matchings},
+  pdfkeywords={permanent, hafnian, Dirac graph, deterministic approximation, matrix scaling}
+}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\DeclareMathOperator{\per}{per}
+\DeclareMathOperator{\haf}{haf}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\poly}{poly}
+\newcommand{\E}{\mathbb E}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\mbox{\texttt{doi:#1}}}}
+\setlist[enumerate]{leftmargin=1.9em,itemsep=3pt,topsep=5pt,parsep=2pt}
+\setlength{\emergencystretch}{1.5em}
+\clubpenalty=8000
+\widowpenalty=8000
+\displaywidowpenalty=5000
+\raggedbottom
+
+\title{Deterministic relative approximation of permanents\\
+       by a regularized determinant bound}
+\author{Peiwei Wu \and Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}}}
+\date{December 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a deterministic algorithm for approximating the permanent of a
+nonnegative rational matrix to relative error $\epsilon$. Let $P$ be the doubly
+stochastic scaling after removing entries unused by positive permutations.
+For a matrix of order $n\ge1$ with positive permanent, the bit complexity is
+polynomial in the input length, $1/\epsilon$ and
+$\det(I-(1-1/(2n))^2 P^tP)^{-1}$. This gives a fully polynomial-time approximation
+scheme (FPTAS) whenever the squared Frobenius norm of $P$ is bounded, without a
+spectral gap assumption. We deduce such a scheme for matrices in $[0,1]$
+with at least $\lceil n/2\rceil-d$ entries bounded below by a fixed positive
+constant in each row and column, for fixed $d$. We also obtain a deterministic
+FPTAS for weighted perfect matchings in all even-order Dirac graphs with
+weights in a fixed positive interval. The proof combines Gaussian integration
+with a search over principal submatrices and a lower bound from balanced
+cuts. A separate FPTAS treats a fixed number of uniform dense blocks coupled by a
+bounded-degree matrix of small incident weight and balanced aggregate flow.
+\end{abstract}
+
+\section{Introduction and results}\label{sec:intro}
+
+How much of the support of a matrix must be dense to permit deterministic
+relative approximation of its permanent? One difficulty already appears
+when every row and column has half its entries positive. The matrix may
+split into two equal blocks, or a few entries may join the blocks. After
+diagonal scaling, a single entry can still carry a constant fraction of a
+row. Our running time depends on the entire singular value sequence of the
+scaled matrix. In particular it allows several singular values equal to one.
+
+\paragraph{Input and accuracy.}
+All numerical instance data and tolerances are binary rationals, represented
+by numerators and positive denominators in binary. We use fixed rational
+promise constants for exact recognition, in particular the size fraction
+$\alpha$ in Theorem~\ref{thm:blocks}. Write $L$ for the total input length
+in bits. For $0<\epsilon<1$ the output for a positive value $p$ is a rational
+in $[(1-\epsilon)p,(1+\epsilon)p]$. A fully polynomial-time approximation
+scheme (FPTAS) uses $\poly(L,1/\epsilon)$ bit operations. All our algorithms
+are deterministic. For the empty matrix we return one immediately, for both
+the permanent and the hafnian. For a nonempty matrix we first test for a
+positive permutation and return zero for the permanent if none exists.
+Thus the regularization below is used only for $n\ge1$.
+
+\begin{theorem}[Determinant bound]\label{thm:det}
+Let $A$ be a nonnegative rational $n\times n$ matrix with positive permanent,
+$n\ge1$. Retain precisely the entries occurring in some positive permutation,
+and let $P$ be the doubly stochastic diagonal scaling of the resulting matrix.
+Put
+\[
+  q=1-\frac1{2n},\qquad D(P)=\det(I-q^2P^tP)^{-1}.
+\]
+A single algorithm approximates $\per A$ to relative error $\epsilon$ in bit time
+\begin{equation}\label{eq:cost}
+  \bigl(L\,D(P)/\epsilon\bigr)^{O(1)}
+\end{equation}
+with an absolute exponent. A rational upper bound within an absolute constant
+factor of $D(P)$ can be computed in polynomial bit time before the approximation.
+The algorithm requires neither a partition of the support nor a spectral gap.
+\end{theorem}
+
+Consequently $D(P)\le(2n)^b$ gives an FPTAS for each fixed $b$, and a
+polylogarithmic bound on $\log D(P)$ gives a quasipolynomial scheme.
+Write $S=\|P\|_F^2=\sum_{ij}P_{ij}^2$ and let $\sigma_j$ be the singular values.
+Then
+\[
+ q^2 S\le\log D(P)=\sum_{j=1}^n-\log(1-q^2\sigma_j^2)
+       \le S\log(2n).
+\]
+For the upper bound use the chord of $-\log(1-q^2u)$ on $[0,1]$.
+Thus bounded $S$ suffices. If all but a bounded number of singular values
+are at most $1-\gamma$ for fixed $\gamma>0$, a shorter chord on
+$[0,(1-\gamma)^2]$ shows that even $S=O(\log n)$ suffices. A regular
+zero-one matrix of degree $k$ has $S=n/k$ after scaling. This covers
+$k=\Omega(n/\log n)$ under the latter spectral hypothesis and $k=\Omega(n)$
+without it.
+
+\begin{theorem}[Half degree with a deficiency]\label{thm:half}
+Fix a rational $0<\theta\le1$ and an integer $d\ge0$. There is a deterministic
+FPTAS for the permanent of a rational matrix in $[0,1]^{n\times n}$ if each
+row and column has at least $\lceil n/2\rceil-d$ entries at least $\theta$.
+With variable parameters the bit time is
+\[
+       (2n)^{O((1+d)/\theta^2)}\poly(L,1/\epsilon).
+\]
+\end{theorem}
+
+In particular, entries below $\theta$ need not vanish. A polylogarithmic
+deficiency at fixed $\theta$ gives quasipolynomial time. For general graphs
+the analogous degree condition at equality requires a further lower bound.
+
+\begin{theorem}[Dirac graphs]\label{thm:dirac}
+Fix a rational $0<\theta\le1$. There is a deterministic FPTAS for the sum
+of the products of edge weights over perfect matchings of any simple graph
+of even order $N$ and minimum degree at least $N/2$, with rational edge
+weights in $[\theta,1]$.
+\end{theorem}
+
+\subsection{The endpoint and the role of scaling}
+
+Yi~\cite[Theorem~1.1]{yi} gives deterministic relative schemes for both
+problems with a fixed degree surplus, requiring minimum degree at least
+$(1/2+\gamma)N$ in the graph case for fixed $\gamma>0$.
+Theorem~\ref{thm:dirac} answers the endpoint question in
+\cite[Section~5]{yi}. Two examples there explain the difficulty. Start with
+$K_{m,m}$, add a clique on one side and one edge on the other. If the single
+edge has scaled weight $t$, the two special vertices send $(1-t)/m$ each
+to every vertex across the cut. A clique edge has weight $2t/(m(m-1))$.
+Multiplying the corresponding diagonal factors gives
+\[
+   \frac{t}{1-t}=\sqrt{\frac{m-1}{2m}},
+   \qquad t\longrightarrow\sqrt{2}-1 .
+\]
+Alternatively add just one edge on each side of $K_{m,m}$. The vector of
+opposite signs on the two sides has Rayleigh quotient $-1+4t/m$, where
+$t$ is the common scaled weight of the two new edges. The smallest eigenvalue
+can therefore approach $-1$.
+
+The regularization in Theorem~\ref{thm:det} charges at most $\log(2n)$
+to each singular value in $\log D(P)$. A few large entries are also compatible
+with bounded $S$. For example, with $J_m$ the all-ones matrix,
+$1\oplus J_{n-1}/(n-1)$ has $S=2$ and an entry equal to one.
+For $P=(J_m/m)\oplus(J_m/m)$ we have $D(P)=(1-q^2)^{-2}$.
+
+\paragraph{How many edges can cross a cut?}
+Take doubly stochastic $m\times m$ matrices $P_1,P_2$ of bounded squared
+Frobenius norm, and arbitrary doubly stochastic matrices $U,V$ of the same
+order. For $0\le t\le m^{-1/2}$ form
+\[
+ P=\begin{pmatrix}(1-t)P_1&tU\\ tV&(1-t)P_2\end{pmatrix}.
+\]
+The two cross blocks contribute at most $2mt^2$ to $S$, while the singular
+value $|1-2t|$ can tend to one. Suppose $P_i=J_m/m$ and $U,V$ are permutation
+matrices. A permutation must cross equally often in both directions. The
+contribution with $j$ crossings each way is
+\[
+ \left[\binom mj t^j (m-j)!\left(\frac{1-t}{m}\right)^{m-j}\right]^2 .
+\]
+For $t<1$ the ratio of successive terms is
+$\bigl(mt/((1-t)(j+1))\bigr)^2$. For a large square $m$ and $t=1/\sqrt m$,
+the maximum occurs at $j=\Theta(\sqrt m)$. The ratio stays above two up to
+$j=\lfloor\sqrt m/2\rfloor-1$, so even the sum through $O(\log m)$ crossings
+is negligible. Theorem~\ref{thm:det} avoids enumerating crossing matchings.
+
+Theorem~\ref{thm:blocks} in Section~\ref{sec:blocks} treats a different case.
+A fixed number of uniform dense blocks can interact through an arbitrary
+bounded-degree bipartite graph of sufficiently small incident weight with
+equal aggregate inflow and outflow at each block. Here a typical matching
+can use linearly many sparse edges and $D(P)$ can be exponential.
+
+\subsection{Related work and proof strategy}
+
+Jerrum, Sinclair and Vigoda~\cite{jsv} give a randomized relative scheme for
+all nonnegative permanents. In the deterministic setting, matrix scaling
+gives an exponential-factor approximation~\cite{lsw}.
+Dong and Jain~\cite{dj} obtain a strongly polynomial $(1+\eta)^n$ approximation
+for fixed $\eta>0$, and Kudria, Luo and Majid~\cite[Theorem~1.1]{klm}
+give a polynomial-time factor $\exp(O(n(\log\log n)^2/\log n))$ on unrestricted
+inputs. For the role of subcubic instances in amplification, see
+\cite[Appendix~B]{klm}. Even on a cubic regular support $S=n/3$, so
+$D(P)\ge\exp(q^2n/3)$. Our results leave open a polynomial-time factor
+$\exp(O(n^{1-\delta}))$ for fixed $\delta>0$ on all inputs, as well as the
+general deterministic FPTAS.
+
+Barvinok and Samorodnitsky~\cite{bs} ask for polynomial-factor bounds at
+bounded Frobenius norm. Kriebel~\cite{kriebel} derives such a bound from
+entropy estimates. Nguyen~\cite{nguyen} obtains related row bounds.
+McCullagh~\cite{mcc} gives a determinantal asymptotic approximation under
+moderate-deviation hypotheses. In our algorithm the determinant bounds
+the work needed to achieve a prescribed accuracy. Section~\ref{sec:upper}
+also gives a one-sided bound for the permanent itself.
+
+\paragraph{Gaussian integration.}
+Section~\ref{sec:scaling} recalls the scaling and capacity facts we need.
+We build on Yi's cancellation of terms through degree two in a Gaussian
+product~\cite{yi}. Section~\ref{sec:add} separates the eigenmodes of large
+modulus and integrates them by tensor products of quadrature differences.
+For the remaining modes a uniform complex estimate first bounds the tail
+in total covariance degree. Simply enumerating all coordinate sets in the
+remaining degrees would still cost too much. Rescaling each principal
+submatrix of $B+B^2+I/N$ bounds the corresponding term by a multiple of
+the $3/2$ power of its permanent. A reciprocal determinant bounds the sum
+of the first powers and allows a search for the large terms.
+Section~\ref{sec:relative} converts the resulting additive guarantee to
+relative error for permanents.
+
+\paragraph{From cuts to perfect matchings.}
+Stochasticity alone gives no lower bound for a hafnian, as two disjoint
+odd cliques show. For unweighted Dirac graphs, Cuckler and Kahn's entropy
+formula~\cite[Theorem~1.5]{ck} has error $o(N)$ in the logarithm. An error
+of order $\sqrt N$ would already be too large for our running time.
+Section~\ref{sec:graph} obtains the needed polynomial loss by counting
+cuts that nearly preserve a fractional matching, then augmenting matchings
+that miss only a bounded number of vertices. The proof uses signs only for
+counting. The separate block algorithm in Section~\ref{sec:blocks} can be
+read directly after Section~\ref{sec:scaling}.
+
+\section{Scaling and the permanent lower bound}\label{sec:scaling}
+
+For a nonnegative square matrix $W$, a \emph{positive permutation} is a permutation $\pi$
+with $W_{i,\pi(i)}>0$ for every $i$. The permanent $\per W$ is the sum of $\prod_i
+W_{i,\pi(i)}$ over these permutations. For a symmetric zero-diagonal matrix $B$ of even
+order, $\haf B$ denotes the sum of products over unordered partitions into pairs. In
+particular, the bipartite embedding satisfies
+\[
+  \per W=\haf\begin{pmatrix}0&W\\W^t&0\end{pmatrix}.
+\]
+Positive row and column factors multiply the permanent by their product. Replacing $B$ by $X
+B X$ for positive diagonal $X$ multiplies its hafnian by $\det X$.
+
+\paragraph{Trimming and scaling.}
+Every doubly stochastic matrix is a convex combination of permutation matrices. Indeed,
+summing the entries shows that every set of rows has at least as many neighbors as rows. The
+augmenting path search from an uncovered row either increases a matching or produces a row
+set with fewer neighbors by alternating reachability. Thus a positive permutation exists.
+Subtract the corresponding permutation matrix times the smallest entry on that permutation,
+and renormalize the remainder if nonzero. This removes at least one entry at each step. The
+same search with one prescribed edge at a time tests which entries can be kept in
+Theorem~\ref{thm:det}.
+
+Say that $W$ has \emph{total support} if it has a positive permutation and every positive
+entry belongs to one. Assume this holds. The function
+\[
+  \sum_{ij:W_{ij}>0} X_{ij}\log(X_{ij}/W_{ij})
+\]
+on doubly stochastic matrices supported there has a unique minimum, with $0\log0=0$. The
+average of witnessing permutations is positive throughout this support. Moving toward it has
+derivative $-\infty$ at any minimum with a missing entry. At the relative interior minimum
+the gradient is orthogonal to the kernel of the row and column sum map, hence is a sum of
+row and column potentials. Exponentiation gives the scaling. Conversely these equations
+imply minimality. For symmetric $W$ the minimum is symmetric by uniqueness. Taking geometric
+means of the two factor vectors gives a common diagonal factor.
+
+\paragraph{A capacity inequality.}
+We use a weak form of the van der Waerden bound with a weighted consequence. Let $X$ be
+doubly stochastic of order $b$, and let $W$ be nonnegative and positive on the support of
+$X$. Then
+\begin{equation}\label{eq:capacity}
+  \per X\ge e^{-b},\qquad
+  \per W\ge
+  \exp\left(-b+\sum_{X_{ij}>0}X_{ij}\log\frac{W_{ij}}{X_{ij}}\right).
+\end{equation}
+
+Here is the capacity argument of Gurvits~\cite{gurvits} in the weaker form needed here. For
+a homogeneous polynomial of degree $b$ in $b$ variables with nonnegative coefficients let
+its capacity be $\inf_{x>0}p(x)/\prod x_i$. For $p=\prod_i\sum_j W_{ij}x_j$, weighted
+arithmetic-geometric mean with weights $X_{ij}$ gives
+$\exp(\sum_{X_{ij}>0}X_{ij}\log(W_{ij}/X_{ij}))$ as a lower bound for the capacity.
+
+The product is \emph{stable}, meaning that it is nonzero when every variable has positive
+imaginary part. This property is preserved, apart from an identically zero result, by
+partial differentiation and specialization at zero. To see this, limits on compact sets
+preserve nonvanishing or give zero identically, by the one-variable argument principle on a
+small disc in a complex line through a putative zero and a nonzero point. Sending one
+variable to $iR$ and dividing by its highest power shows that the leading coefficient does
+not vanish on the other upper half-planes. The logarithmic derivative in that variable is a
+sum of reciprocals with negative imaginary parts if the degree is positive. Specialization
+follows by taking a limit.
+
+With the other variables positive real, the resulting nonzero univariate polynomial $f(t)$
+has only nonpositive real roots by specialization, conjugation and nonnegativity of its
+coefficients. Then $f'(0)\ge e^{-1}\inf_{t>0} f(t)/t$. If $f(0)=0$ take the limit at zero.
+Otherwise $f(t)\le f(0)\exp(tf'(0)/f(0))$ by its product of linear factors, and minimize
+this upper bound divided by $t$, including the constant case. Thus differentiating once and
+setting that variable to zero costs at most a factor $e$ in capacity. Iterating gives
+\eqref{eq:capacity} since the square-free coefficient is the permanent.
+
+\section{An additive algorithm for the hafnian}\label{sec:add}
+
+The scale of the error matters. For the averaging matrix of order $n$, the permanent is
+$n!/n^n$, exponentially small in $n$. We absorb the exponential part into the quantity to be
+estimated. For a hafnian the corresponding exponent is half the matrix order.
+
+Let $B$ be rational, symmetric, nonnegative and zero-diagonal, of even order $N\ge2$, and
+assume
+\[
+  \|B\|\le1-\frac{1}{2N},\qquad
+  R=1-\log\det(I-B^2).
+\]
+We use $\|\cdot\|$ for the Euclidean vector norm and its induced matrix norm. The Frobenius
+norm is denoted by $\|\cdot\|_F$. In particular $\|B\|_F^2\le R$. We prove the following
+algorithmic lemma.
+
+\begin{lemma}[Additive approximation]\label{lem:add}
+For $0<\delta<1$, one can approximate $e^{N/2}\haf B$ to absolute error $\delta$ in
+$\exp(O(R+\log(1/\delta)))\poly(L)$ bit operations.
+\end{lemma}
+
+We first describe the algorithm in its order of evaluation. A \emph{mode} is a coordinate in
+an orthonormal eigenbasis of $B$. We call a mode strong if its eigenvalue has modulus
+greater than a fixed small dyadic constant $\eta$.
+
+\begin{enumerate}
+\item Compute the rational determinant, diagonalize $B$ to the required precision, and
+separate the strong modes.
+\item Precompute the nonnegative matrix $H=B+B^2+I_N/N$. Use the cutoffs in
+Section~\ref{sec:budgets} and the quadrature differences of Section~\ref{sec:integrate} to
+list weighted real nodes for the strong modes.
+\item At a node compute $a$ and $D_a$ as in Section~\ref{sec:gaussian}. For a node retained
+by the $D_a$ test, choose $J$ as in Section~\ref{sec:sets}. Search only subsets of its
+complement using \eqref{eq:prefix}.
+\item For each surviving set use the series operations in Section~\ref{sec:list}, summing
+through degree $M$. Multiply the result at this node by $\exp(\|a\|^2/2)$ from
+\eqref{eq:factor} and accumulate its signed quadrature weight. Use Section~\ref{sec:bits}
+for rounding.
+\end{enumerate}
+
+We always use a computable upper estimate for $R$, for example
+$2+\lceil\log_2(1/\det(I-B^2))\rceil$, obtained by rational arithmetic. The role of the
+strict contraction is to keep the total cost of integration finite with a rationally
+controlled margin.
+
+Sections~\ref{sec:gaussian}--\ref{sec:budgets} prove Lemma~\ref{lem:add}. The two
+truncations in the inner computation serve different purposes. The first limits the total
+degree of a polynomial. The second selects a small fraction of the sets that can occur at
+those degrees.
+
+\subsection{Gaussian representation and a uniform estimate}\label{sec:gaussian}
+
+Write $B=U\diag(\lambda_i)U^t$ with real orthonormal columns $u_i$. Fix a sufficiently small
+absolute dyadic $\eta>0$. Keep the $k$ strong modes as separate variables and write
+$K=\sum_{|\lambda_i|\le\eta}\lambda_i u_i u_i^t$. The square root of a negative real number
+is $i$ times the positive square root of its absolute value. Put
+\[
+  a=\sum_{i\ \mathrm{kept}} u_i\sqrt{\lambda_i}\, z_i,\qquad
+  X=\sum_{i\ \mathrm{remaining}}u_i\sqrt{\lambda_i}\,G_i ,
+\]
+where the $G_i$ are independent real standard normals. The $z_i$ can be complex. The
+covariance is bilinear, $\E XX^t=K$, and $\bar a^t X=0$. We have
+\begin{equation}\label{eq:modes}
+  k\le R/\eta^2,\qquad
+  \sum_j|K_{jj}|\le \sum_{i\ \mathrm{kept}}|\lambda_i|\le R/\eta.
+\end{equation}
+The second bound uses the zero diagonal of $B$. Define
+\[
+  \begin{gathered}
+  g_a(x)=(a+x)\exp\bigl((1-|a|^2)/2-\bar a x\bigr),\\
+  D_a=\sum_j(|a_j|-1)^2,\qquad
+  G_a(t)=\E\prod_j g_{a_j}(\sqrt t X_j).
+  \end{gathered}
+\]
+The joint linear exponential cancels because $\bar a^t X=0$. By symmetry the odd powers of
+$\sqrt t$ disappear, so $G_a$ is a polynomial in $t$ of degree at most $N/2$. In particular
+\begin{equation}\label{eq:factor}
+  F(z)=e^{N/2}\E\prod_j(a_j+X_j)
+       =\exp(\|a\|^2/2)G_a(1).
+\end{equation}
+The left side is a holomorphic polynomial in $z$, even though the factors on the right use
+conjugates. Integrating $F$ in independent standard real normal $z_i$ gives $e^{N/2}\haf B$.
+Indeed the moment generating function is $\exp(y^t B y/2)$, by multiplying the scalar
+Gaussian integrals. Its square-free coefficient is the sum over pairings.
+
+\paragraph{Uniform estimate.} For $|t|\le2$, uniformly in the complex choices of the kept
+variables,
+\begin{equation}\label{eq:envelope}
+  |G_a(t)|\le\exp(C R-cD_a) .
+\end{equation}
+Here $C,c>0$ are absolute. The issue is to control the exponent by a sum of squares. A
+pointwise quadratic bound alone could cost $\sum_{|\lambda_i|\le\eta}|\lambda_i|$, which
+need not be $O(R)$.
+
+For a scalar $a$, put $d=\bigl\lvert |a|-1\bigr\rvert$. Then
+\[
+  \log|g_a(x)|= |x|^2/2-\big((|a+x|^2-1)/2-\log|a+x|\big)
+  \le |x|^2-d^2/4
+\]
+by $\log r\le r-1$ and $d\le\bigl||a+x|-1\bigr|+|x|$. Use the last expression as majorant
+$h_a$ when $d>1/2$. Otherwise use a $C^2$ interpolation equal to $\log|g_a|$ for $|x|\le1/8$
+and to $|x|^2-d^2/4$ for $|x|\ge1/4$, taking a convex combination in between. One can use
+$1-10u^3+15u^4-6u^5$ for the first weight at $u=8|x|-1$. The resulting real functions on the
+plane have uniformly bounded Hessian. In the second case their expansion is
+\[
+  \begin{aligned}
+  h_a(x)&=h_a(0)+\operatorname{Re}\left((1/a-\bar a)x-\frac{x^2}{2a^2}+\frac{x^3}{3a^3}\right)+O(|x|^4),\\
+  h_a(0)&\le-d^2/2.
+  \end{aligned}
+\]
+The remainder bound extends to the whole plane by the quadratic growth outside the inner
+disc. Subtracting the constant and linear terms of $\nabla h_a(x)$ leaves $O(|x|^2)$. This
+follows from the convergent logarithm series in the inner disc and the bounded Hessian
+outside. In both cases the gradient at zero has norm at most $3d$.
+
+Represent $Y=\sqrt t X$ by a real map $T$ from the standard normal vector $g$ into pairs of
+real coordinates, and set $\mathcal H(g)=\sum_j h_{a_j}(Y_j)$. We have $\|T\|^2\le2\eta$,
+$\tr((TT^t)^2)\le4R$, since the real columns are orthogonal, and
+\[
+  v_j=\E|Y_j|^2=|t|\, (U_{\mathrm{rem}}|\Lambda_{\mathrm{rem}}| U_{\mathrm{rem}}^t)_{jj}
+  \le 2\eta,\quad \sum v_j^2\le4R,\quad \E |Y_j|^4\le3v_j^2.
+\]
+The last inequality follows by diagonalizing its real two-coordinate covariance. The odd
+terms have mean zero, the harmonic quadratic uses $\E Y_j^2=tK_{jj}$ and costs $O(\sum
+|K_{jj}|)$, and at most $4D_a$ sites use the first majorant. Hence
+\begin{equation}\label{eq:bounds}
+  \begin{aligned}
+   \E\mathcal H &\le -D_a/4+8\eta D_a+O(R/\eta),\\
+   \E\|\nabla\mathcal H\|^2&=O(R+\eta D_a),\qquad
+   \|\nabla^2\mathcal H\|\le C_0\eta.
+  \end{aligned}
+\end{equation}
+For the middle estimate the constant gradient contributes at most $18\eta D_a$ before the
+three-term square inequality. The linear part is $T^t M T g$ with $M$ a bounded block
+diagonal Hessian. Its squared mean norm is bounded by $\|M\|^2\tr((TT^t)^2)$, by
+Cauchy--Schwarz on the entries in an eigenbasis of $TT^t$. The remaining part costs $O(\eta
+\sum v_j^2)$.
+
+To pass from these estimates to an exponential moment we use the Gaussian rotation proof of
+Pisier's inequality. With $g'$ independent, Jensen's inequality and integration of the
+derivative along $g\cos s+g'\sin s$, $0\le s\le\pi/2$, give
+\[
+  \E e^{b(\mathcal H-\E \mathcal H)}\le
+  \E\exp\big(b^2\pi^2\|\nabla \mathcal H\|^2/8\big).
+\]
+At each $s$ the velocity is a standard normal vector independent of the position. Apply this
+inequality also to $V=\|\nabla \mathcal H\|$, using $(V^2+\rho^2)^{1/2}$ and taking
+$\rho\downarrow0$. Its Lipschitz constant is at most $C_0\eta$, so
+\[
+  \Pr(|V-\E V|>u)\le 2\exp(-2u^2/(\pi^2 C_0^2\eta^2)).
+\]
+Integrating the tail and using $V^2\le2(\E V)^2+2(V-\E V)^2$ bounds $\E e^{\pi^2 V^2/8}$ by
+$2\exp(\pi^2\E V^2/4)$ for sufficiently small $\eta$. Combining this with \eqref{eq:bounds}
+and $|G_a(t)|\le \E e^{\mathcal H}$ proves \eqref{eq:envelope}. The coefficient of $\eta
+D_a$ in the middle bound in \eqref{eq:bounds} can be taken as $54$, independently of the
+cutoff derivatives. For instance $\eta=2^{-100}$ suffices, since the displayed cutoff and
+the inner radius give $C_0<2^{30}$. We may take $c=1/8$.
+
+\subsection{Truncating the degree and selecting coordinate sets}\label{sec:sets}
+
+Fix a quadrature node. Our goal is to approximate $G_a(1)$ to absolute error $\xi$
+in $\exp(O(R+\log(1/\xi)))\poly(L)$ bit operations. Let $M$ be a sufficiently large integer of order
+$R+\log(2/\xi)$. We may output zero when $D_a$ exceeds a sufficiently large constant times
+this quantity, by \eqref{eq:envelope}. On the other branch $D_a=O(M)$. Cauchy's estimate on
+$|t|=2$ gives error at most $e^{CR}2^{-M}$ upon truncation after $t^M$. Choose $M$ so that
+this is at most $\xi/4$.
+
+Choose an exceptional set $J$ satisfying $\{i:|a_i|<1/2\}\subseteq
+J\subseteq\{i:|a_i|\le3/4\}$. Then $|J|\le16D_a$. Let $I$ be its complement. For $i\in I$
+use
+\[
+  \ell_i=1/a_i-\bar a_i,\qquad b_i=1/a_i^2,\qquad
+  f_i(x)=(1+x/a_i)\exp(-x/a_i+x^2/(2a_i^2))-1.
+\]
+For $i\in J$ put $\ell_i=-\bar a_i,\ b_i=0$. Write $Q=\diag(b_i)$. Then
+$\|\ell\|^2\le9D_a$ and $\|Q\|\le4$. Indeed, with $r=|a_i|$ we have
+$|\ell_i|=(1+1/r)|1-r|$ on $I$ and $|\ell_i|=r\le3(1-r)$ on $J$. Factor out
+\[
+  C_a=e^{(N-\|a\|^2)/2}\prod_{i\in I}a_i,\qquad |C_a|\le e^{|J|/2}.
+\]
+At $x=\sqrt t X$ the product defining $G_a(t)$ factors as
+\begin{equation}\label{eq:expand}
+  C_a e^{\ell^t x-x^t Q x/2}
+       \prod_{j\in J}(a_j+x_j)
+       \prod_{i\in I}(1+f_i(x_i)).
+\end{equation}
+Each $f_i$ vanishes through degree two. Expand the last product, index the resulting
+terms by $T\subseteq I$ and write their expectations as $G_T(t)$, including $C_a$. At degree
+at most $M$ only $3|T|\le 2M$ can contribute. An unrestricted search over such sets could
+still cost $N^{\Theta(M)}$. We need a summable upper bound with a power strictly greater
+than one, so that many small terms can be discarded together.
+
+Define the nonnegative symmetric rational matrix
+\[
+  H=B+B^2+I_N/N.
+\]
+Thus $\|H\|\le3$, $\tr H\le R+1$, $\tr H^2\le 3(2\|B\|_F^2+1/N)=O(R)$. For $s=|T|$ we prove
+\begin{equation}\label{eq:support}
+  \left|\sum_{j=0}^M [t^j]G_T(t)\right|
+        \le \exp(O(M+R))\per(H[T])^{3/2},
+        \qquad s\le 2M/3.
+\end{equation}
+Brackets on a matrix denote a principal submatrix. We use the empty permanent convention
+also for $T=\varnothing$.
+
+\paragraph{Completing the square.} First absorb the quadratic exponential in
+\eqref{eq:expand}. In formal Gaussian expectations (moments evaluated by pairings), the new
+covariance, mean and scalar multiplier are
+\begin{equation}\label{eq:shift}
+  \begin{aligned}
+  K_t&=(I+tKQ)^{-1}tK,\qquad \mu_t=K_t\ell,\\
+  c_t&=\det(I+tKQ)^{-1/2}\exp(\ell^t K_t\ell/2).
+  \end{aligned}
+\end{equation}
+The determinant power has value one at zero. These identities follow by integrating
+$\exp((\ell+y)^t x-x^t Qx/2)$ and comparing coefficients of $y$. For real positive definite
+covariance and small real parameters the formula follows by completing the square. At each
+fixed formal degree in $t$ the identities for moments are polynomial in the covariance,
+$\ell$ and $Q$, so they extend to all symmetric covariances and complex parameters. Entire
+functions in the residual coordinates can be used coefficientwise since at each degree only
+finitely many terms contribute.
+
+For $|t|\le1/16$, $|c_t|\le\exp(O(R+D_a))$. Indeed $|\tr KQ|\le4R/\eta$ by \eqref{eq:modes},
+and higher traces are bounded by $\|KQ\|_F^2\|KQ\|^{j-2}$ at order $j\ge2$. The linear
+exponential uses $\|\ell\|^2\le9D_a$.
+
+\paragraph{Scaling a principal submatrix.} For $T\ne\varnothing$, scale $H[T]$ symmetrically
+to a doubly stochastic matrix with factors $p_i>0$. Its diagonal is positive and it is
+symmetric, so each positive off-diagonal entry lies in a positive permutation obtained by
+transposing its endpoints. Let $P_T$ be diagonal with entries $p_i$ on $T$ and zero elsewhere. By
+\eqref{eq:capacity},
+\begin{equation}\label{eq:scaleprice}
+  \prod_{i\in T}p_i^{-2}\le e^s\per(H[T]).
+\end{equation}
+These factors are used only in the estimate. For the empty set use $P_T=0$. Entrywise
+comparison with $P_T H P_T$ gives $\|P_T B P_T\|,\|P_T B^2 P_T\|\le1$, since entrywise
+dominance of nonnegative matrices implies norm dominance by taking absolute values of test
+vectors. Spectral decomposition gives
+\[
+  K^2\preceq B^2,\qquad -\eta^{-1} B^2\preceq B-K\preceq\eta^{-1}B^2.
+\]
+Thus $\|P_T K\|^2=\|P_T K^2P_T\|\le1$ and
+$\|P_T K P_T\|\le\|P_T B P_T\|+\eta^{-1}\|P_T B^2 P_T\|\le1+\eta^{-1}$.
+With $E=I_N+P_T$, expansion and \eqref{eq:shift} now give
+\begin{equation}\label{eq:rescale}
+  \|E K_t E\|\le C_\eta |t|,\qquad
+  \|E\mu_t\|\le C_\eta |t|\|\ell\|.
+\end{equation}
+For the first bound use $K_t=tK-t^2 K Q(I+tKQ)^{-1}K$ and $\|EK\|\le2$. In particular
+$\|EKE\|\le\eta+3+\eta^{-1}$ and $\|EK_t\|\le 2|t|/(1-4\eta|t|)$.
+
+\paragraph{The gain from cubic vanishing.}
+In the remaining expectation after \eqref{eq:shift} replace $f_i(x_i)$ for $i\in T$ by
+$f_i(u_i x_i)$. The other factors are the affine factors on $J$. The new variables $u_i$
+have radii $1+p_i$. For $|t|\le r_0$ with $r_0>0$ a sufficiently small absolute constant,
+this expectation is holomorphic and bounded by
+\[
+  \exp(O(|J|+s+D_a))
+\]
+on the closed polydisc. To verify this directly, restrict the scaled mean and covariance in
+\eqref{eq:rescale} to $J\cup T$. Any complex symmetric covariance $C=C_1+iC_2$ can be
+realized for bilinear moments by a linear image of at most twice as many real standard
+normals. Use separate spectral square roots of $C_1,C_2$ with the second multiplied by
+$\sqrt i$. The squared operator norm of the map is at most $2\|C\|$.
+
+The variables $u_i/(1+p_i)$ are contractions. The affine and remainder factors are bounded
+by $\exp(C'(1+|x|^2))$ in their argument, with absolute $C'$ since $|a_i|\ge1/2$ on $I$.
+Thus the integral is dominated by a constant of the stated size times a Gaussian exponential
+with coefficient below $1/4$ on the standard normals. The same estimate works for the
+absolute Taylor series of the factors and on a slightly larger polydisc, by decreasing
+$r_0$. Termwise moment evaluation gives a locally uniformly convergent series of holomorphic
+functions, independent of the chosen realization. This avoids requiring the square root to
+depend holomorphically on $t$.
+
+The function vanishes to order at least three in each $u_i$. Divide by $\prod_{i\in T}u_i^3$
+and apply the maximum modulus principle successively. At $u_i=1$ the gain is at most
+$\prod(1+p_i)^{-3}$. By \eqref{eq:scaleprice} this is at most $e^{3s/2}\per(H[T])^{3/2}$.
+Cauchy's coefficient bound on $|t|=r_0$, including $c_t,C_a$, proves \eqref{eq:support}. The
+small circle controls only the first $M$ coefficients. We use the radius-two bound
+\eqref{eq:envelope} on the full product for the tail at $t=1$.
+
+\subsection{Listing and evaluating the retained terms}\label{sec:list}
+
+For a subset $U$ of the coordinate set let
+\[
+  A_s(U)=[z^s]\det(I-zH[U])^{-1}.
+\]
+This is a sum of nonnegative weights indexed by multisets of size $s$ in $U$. The weight for
+multiplicities $\alpha_i$ is the permanent on the repeated list of rows and columns divided
+by $\prod\alpha_i!$. To see this, expand $\exp(\sum_{j\ge1} z^j\tr(H[U]^j)/j)$, equal to the
+reciprocal determinant by the scalar logarithm series in the eigenvalues. A cycle of length
+$j$ contributes the indicated trace with $j$ possible choices of starting point. The
+factorials for cycles of equal length divide out their ordering.
+
+Equivalently the coefficient is $1/s!$ times the sum over all ordered lists of $s$ labels
+and all permutations of their positions, grouping the permutations by cycles. Grouping the
+same lists by multiplicity gives the assertion. In particular
+\begin{equation}\label{eq:mass}
+  \sum_{T\subseteq I,\ |T|=s}\per(H[T])
+        \le A_s(I)\le 6^s e^{O(R)}.
+\end{equation}
+For the upper bound evaluate the series at $1/6$, bounding the first trace by $R+1$ and the
+others by $3^{j-2}\tr H^2$. Here $H$ need not be positive semidefinite.
+
+\paragraph{Searching by prefixes.} For each $s\le 2M/3$ search increasing lists of distinct
+elements of $I$. A prefix $V$ of length $j$ permits completion only from the remaining
+larger elements $U$. Bound the mass of all its completions by
+\begin{equation}\label{eq:prefix}
+  \sum_{Y\subseteq V}(-1)^{|Y|} A_s((V\mathbin{\backslash} Y)\cup U).
+\end{equation}
+This counts multisets using every prefix element at least once. At a given level a multiset
+contributes to at most one such prefix, its first $j$ distinct labels. Prune below
+$\tau=\exp(-C_1 M)$, rounded down to a dyadic within a factor two. For a fixed $s$, at most
+$6^s e^{O(R)}/\tau$ prefixes survive at each level. Testing their children costs a factor at
+most $N$ and computing \eqref{eq:prefix} takes $2^{O(s)}\poly(L,M)$ by rational polynomial
+arithmetic. For example obtain the coefficients from the traces by differentiating the
+reciprocal determinant series.
+
+Each omitted set has permanent less than $\tau$. By \eqref{eq:support} and \eqref{eq:mass}
+the total loss in the retained degrees is bounded by $\sqrt{\tau}\exp(O(M+R))$. Take $C_1$
+large enough that this is at most $\xi/4$. All constants here are effective. One may use
+$C'=32$ above and $r_0=\eta/2^{20}$, and take upper bounds in \eqref{eq:envelope},
+\eqref{eq:support}, \eqref{eq:mass} before choosing $M$ and $\tau$.
+
+\paragraph{Evaluation on a set.} For each retained $T$ use inclusion--exclusion to expand
+the factors $f_i$ in \eqref{eq:expand} as a difference. In the term indexed by $Y\subseteq
+T$ choose the first summand of $f_i$ exactly on $Y$. The sign is $(-1)^{|T|-|Y|}$. Replace
+$b_i$ by zero and $\ell_i$ by $-\bar a_i$ on $Y$, and insert affine factors $1+x_i/a_i$
+there. Keep the original affine factors on $J$. Apply \eqref{eq:shift} with these new
+coefficients through order $M$. For affine factors $\alpha_i+\beta_i x_i$ on a set $V$,
+their shifted expectation is given by $p(\varnothing)=1$ and, choosing $i\in V$,
+\[
+  p(V)=(\alpha_i+\beta_i\mu_{t,i})p(V-i)
+        +\sum_{j\in V-i}\beta_i\beta_j (K_t)_{ij}p(V-i-j).
+\]
+This follows by pairing or leaving the first centered variable unused. Multiply by $c_t C_a$
+and add the coefficients through $M$. Storing each subset value once, the total cost per
+retained set is $2^{O(M)}\poly(L,M)$ arithmetic operations, since $|J|=O(M)$. There are no
+divisions by an exceptional $a_i$. In particular the procedure allows some $a_i=0$.
+
+\subsection{Integrating the strong modes}\label{sec:integrate}
+
+An independent degree-$N$ integration rule in each of $k$ variables would cost $N^{O(k)}$.
+We allocate quadrature degrees according to the distances of the kept eigenvalues from the
+unit circle.
+
+\paragraph{Nodes and weights.}
+Let $Q_j$ denote the $j$-node quadrature rule for the standard normal law, and put $Q_0=0$.
+For $j\ge1$ take the monic Hermite polynomials
+\[
+  H_0=1,\qquad H_1=x,\qquad H_{h+1}=xH_h-hH_{h-1}\quad(h\ge1).
+\]
+The nodes are the zeros $x$ of $H_j$. At each such zero the weight is
+\[
+  w_j(x)=\frac{1}{\displaystyle\sum_{h=0}^{j-1} H_h(x)^2/h!},
+  \qquad Q_j f=\sum_{H_j(x)=0}w_j(x)f(x).
+\]
+Indeed, for the symmetric $j\times j$ tridiagonal matrix with zero diagonal and successive
+off-diagonals $\sqrt1,\ldots,\sqrt{j-1}$, the recurrence gives characteristic polynomial
+$H_j$. An eigenvector starting with one has entries $H_h(x)/\sqrt{h!}$ for $0\le h<j$. The
+squared first coordinate after normalization gives the stated weight. Each eigenspace has
+dimension one by the recurrence, so the roots are simple. The row sums bound their moduli by
+$2\sqrt j$.
+
+The rule is exact through degree $2j-1$ and, for $0\le b<1$, satisfies
+\begin{equation}\label{eq:hermite}
+  Q_j e^{b x^2/2}\le(1-b)^{-1/2}.
+\end{equation}
+The derivatives of $e^{tx-t^2/2}$ at $t=0$ are $H_h(x)$. Integrating the product of two such
+generating functions with parameters $s,t$ gives $e^{st}$, so $H_h/\sqrt{h!}$ are
+orthonormal. The recurrence gives the infinite tridiagonal multiplication matrix for $x$.
+Its moments at the first coordinate are sums of nonnegative walk weights, and the finite
+section gives precisely the moments of $Q_j$. A walk leaving the section and returning takes
+at least $2j$ steps. This proves exactness, and domination of every even moment proves
+\eqref{eq:hermite} by the exponential series.
+
+\paragraph{Tensor differences.}
+Use $\Delta_j=Q_{j+1}-Q_j$ for $0\le j\le N$. Telescoping represents the normal integral of
+$F$ exactly by the sum of tensor products of these differences over $\mathbf
+j\in\{0,\ldots,N\}^k$. Choose dyadic numbers
+\[
+  (1-|\lambda_i|)/4\le d_i\le (1-|\lambda_i|)/2
+\]
+on the kept indices. We have $k+\sum_i\log(1/d_i)=O(R)$ by \eqref{eq:modes} and
+$1-|\lambda_i|\ge(1-\lambda_i^2)/2$.
+
+Consider the polynomial obtained by applying a tensor difference to $F(w_1 z_1,\ldots,w_k
+z_k)$. It is divisible by $\prod_i w_i^{2j_i}$ by exactness. On $|w_i|\le e^{d_i/4}$,
+$|\lambda_i||w_i|^2\le1-d_i$, since $e^{d_i/2}\le1+d_i$. Equations \eqref{eq:factor},
+\eqref{eq:envelope}, \eqref{eq:hermite} and the triangle inequality bound it by
+$e^{CR}\prod_i 2/\sqrt{d_i}$. Dividing by $\prod_i w_i^{2j_i}$ and applying the maximum
+modulus principle gives
+\begin{equation}\label{eq:tensor}
+  \left|(\bigotimes_i \Delta_{j_i}) F\right|
+        \le \exp(O(R)-\tfrac12\sum_i d_i j_i).
+\end{equation}
+For $k=0$ take the single empty product.
+
+\paragraph{Truncation.} Retain the indices of cost $\sum_i d_i j_i\le W$ with $W$ a
+sufficiently large constant times $R+\log(2/\delta)$. The discarded sum is at most
+$e^{O(R)-W/4}$ by summing geometric series with ratios $e^{-d_i/4}$. Enumerate indices
+recursively, stopping as soon as the budget is exceeded. The number of node evaluations
+counted with multiplicity is bounded by
+\[
+  e^W\prod_i\sum_{j\ge0}(2j+1)e^{-d_i j}
+               \le \exp(W+O(R)).
+\]
+The total absolute weight after also including $\exp(\|a\|^2/2)$ is at most $\exp(W+O(R))$
+by \eqref{eq:hermite} and the same geometric estimates. Thus
+$\log(1/\xi)=O(W+R+\log(1/\delta))$ suffices to make the combined evaluation error at most
+$\delta/4$, with another $\delta/4$ for \eqref{eq:tensor}. This finishes the arithmetic
+count.
+
+\subsection{Bit complexity and numerical precision}\label{sec:bits}
+
+We detail the bit model since the normalized answers can involve cancellation. All searches
+in \eqref{eq:prefix} use exact rationals. Coefficients through degree $M$ can be formed with
+a common denominator dividing a power of the denominator of $H$ times $M!$ (or its powers of
+polynomial order), by the trace series. Their bit lengths are polynomial in $L,N,M$. To
+choose dyadic $d_i$, estimate $1-|\lambda_i|$ within $1/(100N)$ and take a dyadic
+approximation to three eighths of that estimate with the same accuracy. The gap is at least
+$1/(2N)$. The split at $\eta$ can be made by exact root comparisons. Classify each repeated
+eigenvalue as a whole.
+
+\paragraph{Spectral data.} The characteristic polynomial after clearing denominators has
+degree at most $N$ and polynomial coefficient length by the determinant formula. Its
+distinct real roots can be approximated to $p$ bits in polynomial time. To recall the
+elementary bounds, use its square-free part, obtained by rational greatest common divisor
+with the derivative. A primitive integer factor has polynomial coefficient length by the
+root bound $1+\max |c_i/c_{\mathrm{lead}}|$ and the product formula. The nonzero integer
+discriminant bounds each distinct root separation below by $2^{-\poly(L,N)}$ using this same
+bound on all other differences. One can bisect intervals with roots, counting eigenvalues by
+inertia of the rational shifted matrix by symmetric elimination, splitting off a zero
+eigenspace at exact equality. This needs polynomially many occupied intervals.
+
+At a root of known multiplicity, a basis of its kernel and its orthogonalization can be
+computed to precision $2^{-p}$ in polynomial time. For clarity, use independent columns of
+the spectral projector, obtained from the coefficient of the simple pole of $(xI-B)^{-1}$ by
+the adjugate and derivatives. Independence is tested by Gram determinants. The entries and
+these tests are rational functions of one root of polynomial degrees and heights of
+polynomial bit length, by clearing common denominators and using minors. A nonzero
+polynomial evaluation has magnitude at least $2^{-\poly(L,N)}$ by the integer resultant with
+the minimal polynomial and the root bound on the other conjugates. Thus zero tests can also
+use this separation bound. Orthogonal projections onto the preceding column span use the
+inverse Gram matrix, then a single positive square root normalizes each vector. Each
+calculation involves only one eigenvalue.
+
+\paragraph{Rational computation of the quadrature.}
+The recurrence in Section~\ref{sec:integrate} uses integers alone. The sum of the absolute
+coefficients of $H_h$ is at most $h!$ by induction, so the polynomials and the weight
+denominator after clearing factorials have polynomial bit height in $j$. Since
+$H_j'=jH_{j-1}$ and successive negative remainders are positive multiples of the preceding
+Hermite polynomials, $H_j,H_{j-1},\ldots,H_0$ form a Sturm sequence up to positive
+rescaling. Sturm isolation and bisection therefore give every node to $p$ bits in time
+polynomial in $j$ and $p$, using the same discriminant bound. The denominator in $w_j(x)$ is
+at least one because of $H_0$. On $|x|\le 2\sqrt j+1$ its derivative is at most
+$2^{\poly(j)}$ by the coefficient bound. Thus polynomially many guard bits suffice to
+evaluate each weight using a single algebraic root. No common field for different nodes is
+needed.
+
+\paragraph{Comparisons with slack.} Estimate $D_a$ within $1/4$ and discard the node if
+this estimate exceeds $16M$. Put $i$ in $J$ when the estimate of $|a_i|$ is below $5/8$,
+using errors below $1/16$. These choices meet the bounds on $J$ in Section~\ref{sec:sets}.
+Neither test requires separating a sum of unrelated algebraic numbers from zero.
+
+\paragraph{Truncated series.} At retained nodes $\|a\|^2\le4k(N+1)$. The real exponentials
+in \eqref{eq:factor}, \eqref{eq:expand} have arguments of polynomial magnitude. They can be
+evaluated to any needed absolute precision by the scalar series with range reduction. In
+\eqref{eq:shift} use the series for the inverse, the trace logarithm and the exponential
+through degree $M$ with constant term one for the multiplier. These are polynomial-size
+operations per series on initial data of polynomial magnitude with divisions only by
+integers and well-separated $a_i$. A direct bound on intermediate sizes and first
+derivatives is $2^{\poly(N,M,L)}$. Indeed a degree-$j$ inverse coefficient is a sum over
+paths of length $j+1$, each trace coefficient is of the same size up to a dimension factor,
+and forming the exponential uses products with total degree at most $M$ of positive-degree
+coefficients. The affine recurrence sums at most $(|J|+s+1)!$ products of at most $|J|+s$
+series. Multiplication by the scalar factors and tensor weights costs at most polynomially
+many further bits.
+
+These bounds also apply in a neighborhood where $|a_i|\ge1/3$ for $i\in I$. They can
+be used by rounding the initial data to dyadics and using exact rational truncated series,
+with common denominators given by polynomial powers of the product of input denominators,
+the numerators of the nonzero $|a_i|^2$ for $i\in I$ and $M!$. Round each final summand to a
+common binary grid before summation. The logarithm of the number of summands is $O(W+M+R)$,
+so polynomially many bits suffice for total additional error below $\delta/2$.
+
+\subsection{Explicit cutoffs and error allocation}\label{sec:budgets}
+
+The following choices make the constants in Lemma~\ref{lem:add} effective. Let
+$R_0=2+\lceil\log_2(1/\det(I-B^2))\rceil$ and use
+\[
+  \begin{aligned}
+   \eta&=2^{-100},\qquad r_0=\eta\,2^{-20},\\
+   W&=2^{260}(R_0+\lceil\log_2(8/\delta)\rceil),\qquad \xi=2^{-10W},\\
+   M&=2^{260}(R_0+10W),\qquad \tau=2^{-2^{30}M}.
+  \end{aligned}
+\]
+In the node test discard when the estimate of $D_a$ exceeds $16M$. The following bounds
+justify using these choices with the slack comparisons above.
+
+\begin{enumerate}
+\item The constants for the Taylor remainder of $h_a$ after the cubic and for its gradient
+remainder after the linear term can both be bounded by $2^{40}$. Inside $|x|\le1/8$ sum the
+logarithm series with $|x/a|\le1/4$. Outside, use $1/|x|\le8$, the Hessian bound and the
+values through degree three at zero. In \eqref{eq:bounds} the quadratic contribution on the
+regular sites is at most $4R/\eta$ in absolute value. The remaining expectation error is at
+most $12\cdot2^{40} R$. The nonconstant parts in the gradient square contribute at most
+$3(4\cdot2^{60}+24\eta\cdot 2^{80})R$. Thus $C=2^{120}$ suffices in \eqref{eq:envelope},
+with $c=1/8$.
+\item $k\le2^{200}R$ and $\sum\log(1/d_i)\le k\log8+R$. For $0<d\le1/2$, the two series
+$\sum e^{-dj/4}$ and $\sum(2j+1)e^{-dj}$ are bounded by $8/d$ and $8/d^2$ respectively. Thus
+the discarded tensor sum is at most $\exp(2^{220}R-W/4)$ and the retained absolute weight at
+most $\exp(2^{220}R+W)$. The choices of $W,\xi$ suffice for both.
+\item At a surviving node $D_a\le17M$, $|J|\le272M$. The bounds in \eqref{eq:rescale} give
+$\|E K_t E\|\le 2^{-18}$ and $\|E\mu_t\|\le4 r_0\|\ell\|$ on the small circle. With $C'=32$
+the Gaussian bound there is at most $\exp(40(|J|+s)+D_a)$, using
+$\E\exp(\|g\|^2/8)=(4/3)^{\dim(g)/2}$. The logarithm of the modulus of $c_t$ is at most
+$4R/\eta+2\|\ell\|^2$ by the trace series. Including $C_a$, $(M+1)r_0^{-M}$ and $e^{3s/2}$
+gives $e^{2^{20}M}$ as an upper bound for the factor before the permanent power in
+\eqref{eq:support}. The trace bound in \eqref{eq:mass} gives $6^s e^{2R}$. Their product
+summed over $s\le 2M/3$, multiplied by $\sqrt\tau$, is below $\xi/4$.
+\end{enumerate}
+
+For a discarded node $D_a>16M-1/4$, so \eqref{eq:envelope} bounds its value by $\xi/4$. The
+degree tail on the retained nodes is at most $e^{CR}2^{-M}\le\xi/4$. Together with the
+pruning estimate this meets the node tolerance. The tensor tail and the combined node errors
+cost at most $\delta/4$ each, leaving $\delta/2$ for rounding. Both $M$ and $W$ are
+$O(R+\log(2/\delta))$, proving Lemma~\ref{lem:add}. \hfill\qedsymbol
+
+The absolute constants are large. The bound concerns bit complexity and gives no practical
+running-time estimate. One can always switch to the exact subset recurrence for pairings
+when $N\le M$ without worsening the asymptotic bound.
+
+\subsection{A one-sided bound for the permanent}\label{sec:upper}
+
+The proof also yields, for a doubly stochastic $P$ of order $n$ with $S=\|P\|_F^2$ and
+$1=\sigma_1\ge\cdots\ge\sigma_n$,
+\[
+  \per P
+  \le \sqrt n\, e^{-n+O(S)}\prod_{j=2}^n(1-q^2\sigma_j^2)^{-1},
+  \qquad q=1-1/(2n).
+\]
+In particular, bounded $S$ and a fixed gap at $\sigma_2$ give an upper bound by a constant
+times $n!/n^n$, even with individual entries of constant size. For comparison, the
+asymptotic correction in McCullagh~\cite{mcc} involves $\det(I+J_n/n-P^tP)^{-1/2}$ and
+assumes additional regularity.
+
+To prove it, use \eqref{eq:factor} and \eqref{eq:envelope} for the embedding of $qP$. For
+this estimate the $CR$ in \eqref{eq:envelope} can be replaced by $C\|B\|_F^2$ because the
+estimates leading to \eqref{eq:modes} and \eqref{eq:bounds} need only the squared norm, and
+$\|B\|_F^2=2q^2S\ge1/2$ absorbs the constant from the rotation estimate. By the reverse
+triangle inequality $D_a\ge(\|a\|-\sqrt{2n})^2$. The two kept modes for $q,-q$ have real
+integration variables with joint squared radius $r^2$. With all other coordinates fixed,
+$\|a\|^2=qr^2+u$ for some $u\ge0$. The Gaussian density cancels the growing factor of
+\eqref{eq:factor} up to a nonpositive quadratic exponent in these two coordinates. Dropping
+that exponent bounds their integral by
+\[
+  \int_0^\infty r e^{-c(\sqrt{qr^2+u}-\sqrt{2n})^2}\,dr
+  \le q^{-1}\int_0^\infty y e^{-c(y-\sqrt{2n})^2}\,dy=O(\sqrt n).
+\]
+Each other kept pair costs $(1-q\sigma_j)^{-1}\le 2/(1-q^2\sigma_j^2)$ by ordinary Gaussian
+integration. There are $O(S)$ kept modes. Include the omitted factors, all at least one, and
+use $q^{-n}=O(1)$. The fixed-gap consequence follows from the chord estimate and
+$n!\asymp\sqrt n(n/e)^n$.
+
+\section{From additive to relative error}\label{sec:relative}
+
+An exact stochastic scaling can have irrational factors. We will evaluate the hafnian of a
+rational diagonal transform of the input, using its proximity to the stochastic scaling only
+to control the cost and the size of the normalized answer. In particular, the scaling
+precision need not track the size of the original permanent.
+
+\begin{lemma}[Rational diagonal factors]\label{lem:scale}
+Let $W$ be a symmetric rational nonnegative matrix of order $N\ge2$ with zero diagonal and
+total support. Let $B_*=X_* W X_*$ be its symmetric stochastic scaling. In polynomial bit
+time one can construct a positive rational diagonal $Y$ such that $C=YWY$ satisfies
+\begin{equation}\label{eq:diagonal}
+  \|C-B_*\|_F\le (100 N^4)^{-1},\qquad
+                e^{-1}\le\det(Y X_*^{-1})\le e.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Divide $W$ by the square of a power of two so that the maximum entry is between $1/4$ and
+one, absorbing the factor in the final diagonal. Write $u_i=\log X_{*,ii}$ in this
+normalization. Some choice of $u$ solving the scaling equations has polynomially bounded
+absolute values. Indeed \eqref{eq:capacity} gives a permutation of $B_*$ of product at least
+$e^{-N}/N!$. Diagonal scaling preserves ratios of permutation products. By the input length
+the ratio of any two positive products for $W$ is at least $2^{-\poly(L,N)}$. Every positive
+entry is at least the product along a witnessing permutation, hence is at least
+$2^{-\poly(L,N)}$.
+
+The equations $u_i+u_j=\log(B_{*,ij}/W_{ij})$ have right sides bounded in absolute value by
+$O(N(L+N+1))$. Along a spanning tree each variable is the root variable up to sign plus a
+bounded sum. An odd cycle determines the root, and on a bipartite component one may set it
+to zero. This supplies a computable integer box $[-P,P]^N$ with polynomial $P$ containing a
+minimizer.
+
+Consider the convex function
+\[
+  \Phi(v)=\tfrac12\sum W_{ij}e^{v_i+v_j}-\sum v_i.
+\]
+Its gradient vanishes at $u$. We minimize $\Phi$ to inverse-polynomial accuracy without a
+condition number bound. Start at zero and project steps onto the box by clipping. On the
+part of the box with $\Phi\le\Phi(0)+1$ the sum of exponential terms is at most $N^2+2+2NP$.
+On a unit Euclidean neighborhood of these points it is at most $e^2$ times this bound. Thus
+both gradient norm and Hessian norm are bounded there by an integer $H_0$ of polynomial
+size, for instance $100(N^2+2NP+N+2)$. Use a dyadic step $h$ between $1/(8H_0)$ and
+$1/(4H_0)$ and a dyadic gradient $\tilde g$ with norm error at most $\rho\le1$. The step
+$v'=\operatorname{proj}_{[-P,P]^N}(v-h\tilde g)$ has length below one. Projection gives
+\[
+  \tilde g^t(v'-u)\le
+   (\|v-u\|^2-\|v'-u\|^2-\|v'-v\|^2)/(2h).
+\]
+Taylor's upper bound at $v$, convexity toward $u$ and this inequality give
+\[
+  \Phi(v')-\Phi(u)\le
+  (\|v-u\|^2-\|v'-u\|^2)/(2h)+\rho(2P\sqrt N+1).
+\]
+Using $v$ in place of $u$ in the projection inequality gives $\Phi(v')\le\Phi(v)+\rho$.
+
+For a target $\alpha\in(0,1)$ choose the step count and gradient accuracy to satisfy
+\[
+ T=\left\lceil\frac{2NP^2}{h\alpha}\right\rceil,\qquad
+ \rho\le\min\left\{\frac{1}{2T},\frac{\alpha}{4(2P\sqrt N+1)}\right\}.
+\]
+Since $T\rho\le1/2$, the iterates stay in the stated sublevel set. Telescoping the
+distance terms and using convexity shows that their average, excluding the starting
+point, has gap at most $NP^2/(2hT)+\rho(2P\sqrt N+1)\le\alpha$. All these steps use
+only polynomial bit operations for inverse-polynomial $\alpha$, by Taylor expansion of
+exponentials on a polynomial range, rounding the gradients on a fixed dyadic grid and using
+the dyadic step.
+
+For $Z_{ij}=W_{ij}e^{v_i+v_j}$, the exact gap identity is
+\[
+  \begin{aligned}
+   2(\Phi(v)-\Phi(u))
+   &=\sum_{W_{ij}>0}\left(Z_{ij}-B_{*,ij}-B_{*,ij}\log\frac{Z_{ij}}{B_{*,ij}}\right)\\
+   &\ge\sum_{ij}(\sqrt{Z_{ij}}-\sqrt{B_{*,ij}})^2.
+  \end{aligned}
+\]
+The identity uses the stochastic margins of $B_*$. Apply $\log x\le x-1$ to
+$x=\sqrt{Z_{ij}/B_{*,ij}}$ for the inequality. Thus
+$\|Z-B_*\|_F\le(2+\sqrt{2\alpha})\sqrt{2\alpha}$, and $|\sum(v_i-u_i)|\le
+N\|Z-B_*\|_F/2+\alpha$ by the objective. Take $\alpha=2^{-40}N^{-12}$ and approximate each
+$e^{v_i}$ by a positive rational to relative error at most $\zeta=2^{-20}N^{-8}$. Rounding
+adds at most $(2\zeta+\zeta^2)\|Z\|_F$ to the matrix error and $2N\zeta$ to the error in the
+log determinant. Restoring the initial scalar gives \eqref{eq:diagonal}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:det}]
+Apply Lemma~\ref{lem:scale} to the symmetric bipartite embedding of the trimmed matrix. Its
+order is $N=2n$ and $B_*$ is the embedding of $P$. Set $B=q C$ where $q=1-1/N$. Now
+$\|B\|\le1-1/(2N)$ since a symmetric stochastic matrix has norm one. Along the segment from
+$q B_*$ to $B$ the same bound holds. The change in $-\log\det(I-B^2)$ is at most
+$4N^2\|B-qB_*\|<1$, by differentiating and bounding the inverse norm by $2N$. At $q B_*$ the
+inverse determinant is $D(P)^2$ by the singular values. Consequently $D_c=\det(I-B^2)^{-1}$
+satisfies
+\[
+  e^{-1}D(P)^2\le D_c\le eD(P)^2,\qquad R\le 2+2\log D(P).
+\]
+The smallest power of two at least $2\sqrt{D_c}$ lies between $D(P)$ and $4\sqrt e D(P)$ and
+can be found by exact squared comparisons.
+
+From \eqref{eq:capacity}, \eqref{eq:diagonal} and $q^{N/2}\ge e^{-1}$,
+\[
+  e^{N/2}\haf B
+  \ge e^{-2}e^n \per P \ge e^{-2}.
+\]
+Lemma~\ref{lem:add} with $\delta=\epsilon/100$ therefore incurs relative error at most
+$e^2\epsilon/100$. Divide by $e^{N/2} q^{N/2}\det Y$, with the exponential approximated to
+relative error at most $\epsilon/100$. The identity $\haf B=q^{N/2}\det(Y)\per A$ is exact.
+The error after division is at most $(e^2+1)\epsilon/99$ in relative terms. Taking the real
+part and rounding within the remaining error budget gives \eqref{eq:cost}. The preliminary
+matching tests detect zero before scaling. For any specified polynomial cutoff the
+precomputed bound gives a polynomial-time acceptance test with a constant slack at the
+cutoff.
+\end{proof}
+
+\subsection{Scaling at and below half degree}\label{sec:half}
+
+The degree condition is imposed before removing entries that lie in no positive permutation.
+We first bound the squared norm for a positive matrix by comparing the smaller and larger
+scaling factors on each side. A limit then takes care of zeros.
+
+\begin{proof}[Proof of Theorem~\ref{thm:half}]
+Write $m=\lceil n/2\rceil-d$. We begin with $n\ge3$ and $m\ge n/3$. First suppose the whole
+matrix is positive and write its scaling as
+\[
+  P_{ij}=x_i A_{ij}y_j,\qquad \sum x_i=\sum y_j=W.
+\]
+Take $L_x,L_y$ to be the $m$ smallest factors on each side, and $H_x,H_y$ their complements.
+Write $l_x,l_y$ for the sums on the two small sides. Every factor is at least $1/W$, while
+\[
+  \max x_i\le1/(\theta l_y),\qquad \max y_j\le1/(\theta l_x).
+\]
+This uses only the $m$ guaranteed entries per line. The mass of $L_x\times L_y$ is at most
+$l_xl_y$, and by conservation the mass $h$ on $H_x\times H_y$ equals that mass plus $n-2m$.
+Since each entry is at most $\min(1,1/(\theta^2 l_x l_y))$, the two rectangles together
+contribute at most $2/\theta^2+2d$ to the squared norm.
+
+On $H_x\times L_y$ the columns with $y_j\le 4/(\theta W)$ have entries at most $4/(\theta^2
+W l_y)\le4/(\theta^2 m)$, so contribute at most $4n/(\theta^2 m)$.
+
+For a remaining column the total $x$-mass in $H_x$ where $A_{ij}\ge\theta$ is at most
+$1/(\theta y_j)<W/4$. The $x$-mass of $H_x$ is at least $(n-m)W/n\ge W/3$ for $n\ge3$. Thus
+each remaining column misses at least $W/12$ of that mass. Write $y_0=\max_{L_y} y_j$. In
+each row $i\in H_x$, each missed entry in $L_y$ can be assigned to a distinct entry at least
+$\theta$ in $H_y$, since there are at least $m$ guaranteed entries. Each assignment of mass
+$x_i$ uses at least $\theta y_0 x_i$ in $H_x\times H_y$. Hence the sum of missed $x$-masses
+over the columns is at most $h/(\theta y_0)$. There are at most $12 h/(\theta y_0 W)$
+remaining columns. Each has squared sum at most its maximum entry, at most $y_0/(\theta
+l_y)$. Their combined contribution is at most
+\[
+  12h/(\theta^2 W l_y)\le (12/\theta^2)(1+2d/m).
+\]
+Here $h\le l_xl_y+2d$, $l_x\le W$ and $Wl_y\ge m$. The other mixed rectangle satisfies the
+transposed argument. These estimates give $\|P\|_F^2=O((1+d)/\theta^2)$ with an absolute
+constant. The cases $n<3$ or $m<n/3$ satisfy the same estimate since $\|P\|_F^2\le n$ and
+then $n\le 2+6d$.
+
+If the input has zeros and a positive permutation, replace the zeros by $\beta\in(0,1)$ and
+take $\beta\downarrow0$. The scaled matrices converge to the scaling after trimming. Indeed
+in the minimizing objective of Section~\ref{sec:scaling} the mass on replaced entries is
+penalized by $\log(1/\beta)$ per unit, while the other terms are uniformly bounded for this
+fixed input. Comparison with a feasible original permutation forces this mass to zero. Every
+subsequential limit minimizes the original objective by continuity of $x\log x$ and
+nonnegativity of the penalty. Any doubly stochastic limit uses only positive permutations of
+the original input by the decomposition in Section~\ref{sec:scaling}. Uniqueness proves
+convergence. This proves the required fixed bound on $S$ without assuming that trimming
+preserves degrees. Theorem~\ref{thm:det} finishes the proof.
+\end{proof}
+
+\section{The lower bound at the Dirac threshold}\label{sec:graph}
+
+The squared norm estimate in Section~\ref{sec:half} will make an additive approximation
+affordable. To use it for Theorem~\ref{thm:dirac} we must also show that the normalized
+value is at least inverse polynomial. All constants in this section may depend on $\theta$.
+
+\begin{lemma}[Normalized matching mass]\label{lem:graph}
+Suppose $A$ is the weighted adjacency matrix in Theorem~\ref{thm:dirac} and every positive
+entry is in a positive permutation. Write $B=X A X$ for the symmetric stochastic scaling.
+Then
+\begin{equation}\label{eq:lower}
+  \haf B\ \ge\ e^{-N/2} N^{-O_\theta(1)} .
+\end{equation}
+\end{lemma}
+
+A natural way to use \eqref{eq:capacity} is to keep the edges crossing a cut and double
+their weights. Averaging over cuts then restores the weight of each matching. The difficulty
+is that a typical cut need not give stochastic weights, and a nearly bipartite direction can
+make the correction ill-conditioned. We first show that the extreme eigenvectors are spread
+over the vertices. This lets us balance those directions on a polynomial fraction of the
+cuts. We correct the other directions by solving a linear system and absorb the remaining
+deficits with a bounded number of extra vertices. No cut needs to be found by the algorithm.
+
+\subsection{Spread of the extreme eigenvectors}\label{sec:spread}
+
+We have $\|B\|_F^2=O_\theta(1)$ by Section~\ref{sec:half} applied to the $N$ by $N$ matrix.
+Let $x_i=X_{ii}$, $W=\sum_i x_i$, let $L_0$ comprise the $N/2$ smallest factors and put
+$l=\sum_{L_0} x_i$. Then $1/W\le x_i\le1/(\theta l)$ and $Wl\le N/\theta$ by summing the
+latter bound. Put $H_0=L_0^c$. The mass on $H_0\times H_0$ equals that on $L_0\times L_0$,
+at most $l^2$.
+
+We show that in \emph{every} row of $B^2$ a subdistribution of mass at least $\theta^2/16$
+has individual entries at most $2/N$. A vertex with $x_i\ge 1/(4l)$ has at least $N/2$
+neighbors of weight in $B$ at least $\theta/(4lW)\ge\theta^2/(4N)$. Its row therefore has
+such a spread part of mass $\theta^2/8$, preserved by one more multiplication by the
+stochastic $B$ since the columns also sum to one.
+
+In $H_0$ at most $2l^2$ vertices have $x_j<1/(2l)$, since each sends more than half its mass
+into $H_0$. The total of $x_j$ over all vertices with $x_j<1/(4l)$ is consequently at most
+$2l$. A vertex with $x_i<1/(4l)$ sends at most $1/2$ of its row mass to such vertices.
+Taking the indicated parts of the other rows proves the assertion.
+
+For any diagonal zero-one projection $D$, write $B_0=DBD$. Its square is entrywise bounded
+by $B^2$. If $B_0 p=\lambda p$ with $\|p\|=1$, apply $|B_0^2p|\le B^2|p|$ at a largest
+coordinate. The spread part contributes at most $(2/N)\|p\|_1$, so
+\[
+  \lambda^2\|p\|_\infty\le (1-\theta^2/16)\|p\|_\infty+2/\sqrt N.
+\]
+Choose a fixed $0<\gamma<1/4$ so small that $(1-\gamma)^2>1-\theta^2/32$. All unit
+eigenvectors with $|\lambda|>1-\gamma$ have $\|p\|_\infty\le64/(\theta^2\sqrt N)$ uniformly
+in $D$. Their number is bounded by the squared norm bound divided by $(1-\gamma)^2$.
+
+\subsection{Balancing a fixed number of directions}\label{sec:balance}
+
+We record a counting fact with a conditional moment bound. Suppose $U$ has $r$ orthonormal
+columns in $\mathbb R^N$, $r$ bounded, with row norms at most $K/\sqrt N$ for fixed $K$. For
+independent uniform signs $s_i$ there is an event
+\[
+  \mathcal E=\{\|\sqrt N U^t s\|\le A_0\}
+\]
+of probability at least $c_0 N^{-r/2}$ such that
+\begin{equation}\label{eq:signs}
+  \E(|p(s)|^2\mid\mathcal E)\le C_0\E|p(s)|^2
+\end{equation}
+for every polynomial of degree at most two. Constants depend only on the indicated bounds.
+The assertion for $r=0$ is immediate.
+
+Here is a Fourier proof. Let $w_i$ be the rows of $\sqrt N U$ and $Y=\sum w_i s_i$. Take
+$g(y)=\prod_{j=1}^r(\sin(b y_j)/(b y_j))^8$ with the continuous value at zero and $b>0$
+small enough that the box $[-8b,8b]^r$ lies in $\|t\|\le1/(4K)$. With the convention
+$g(y)=\int e^{it^t y}h(t)\,dt$, $h$ is a product of densities of sums of eight independent
+uniforms on $[-b,b]$. It has bounded continuous second derivatives, compact support in the
+box and is positive near zero. These facts follow by convolution of intervals, or by
+successive finite differences of the truncated seventh power. On the box,
+\[
+  e^{-N\|t\|^2}\le\E e^{it^tY}=\prod_i\cos(t^tw_i)
+                    \le e^{-N\|t\|^2/2}.
+\]
+This uses $\sum w_i w_i^t=N I$ and the elementary cosine bounds on $[-1/4,1/4]$ obtained by
+integrating the derivative of $\log\cos$. Integration over a small ball of radius
+proportional to $1/\sqrt N$ gives $\E g(Y)\ge cN^{-r/2}$. Twice integrating by parts bounds
+$\E\|Y\|^2 g(Y)$ by $C N^{-r/2}$ using $-\Delta h$. Since
+$(1-\|y\|^2/A_0^2)g(y)\le\one_{\|y\|\le A_0}$, this proves the lower bound for large fixed
+$A_0$.
+
+For the upper estimate choose an even smaller $b$ so that a constant multiple of this new
+$g$ dominates the indicator on the ball. Write $p=\sum_{|I|\le2} a_I\prod_{i\in I}s_i$,
+reducing squares of signs. Its unconditioned second moment is $\sum|a_I|^2$. With
+$u_i=|\tan(t^t w_i)|$, the absolute integrand for $\E[e^{it^tY}|p|^2]$ is bounded by
+\[
+  e^{-N\|t\|^2/2}
+  \sum_{I,J}|a_I a_J|\prod_{i\in I\triangle J} u_i
+  \ \le\
+  C e^{-N\|t\|^2/2}(1+N\|t\|^2)^2\sum_I |a_I|^2.
+\]
+Indeed group by $V=I\cap J$, enlarge to the square of $\sum_{I\supseteq V}|a_I|\prod_{i\in
+I\mathbin{\backslash} V} u_i$, and apply Cauchy--Schwarz using $\sum u_i^2\le4N\|t\|^2$. The sum of the
+squared products of at most two distinct $u_i$ is at most $1+4N\|t\|^2+(4N\|t\|^2)^2/2$. An
+$I$ is counted for at most four choices of $V$. Integration and division by the lower
+probability prove \eqref{eq:signs}.
+
+\subsection{Cuts and almost stochastic weights}\label{sec:cut}
+
+Fix a small constant $\rho>0$, to be chosen below. Zero out rows and columns of $B$ whose
+row norms exceed $\rho$ in $B$, giving $B_0=DBD$. There are at most $\|B\|_F^2/\rho^2$
+removed vertices. Each removal loses at most two units of mass. Thus
+\[
+  e=\one-B_0\one\ge0,\qquad \|e\|_1=O(1).
+\]
+Let $p_1,\ldots,p_r$ be an orthonormal eigenbasis for the eigenvalues of $B_0$ with
+$|\lambda|>1-\gamma$. Use these vectors for $U$ in \eqref{eq:signs}. The constants there can
+be bounded independently of $\rho$, by Section~\ref{sec:spread}. Write $S=\diag(s)$ and
+\[
+  C=B_0-SB_0S,\qquad d=\one-C\one=e+SB_0s.
+\]
+Here $C$ has weight $2B_{ij}$ on surviving crossing edges and vanishes elsewhere.
+
+Put $a_0=\gamma/8$, $b_0=a_0^2\gamma/4$. For a proportion at least $c N^{-r/2}$ of all signs
+we have simultaneously
+\begin{equation}\label{eq:cuts}
+  \begin{split}
+   &\|B_0 S B_0\|\le b_0,\quad
+         \|d\|=O(1),\quad |\one^t d|=O(1),\\
+   &\|B_0 S p_j\|=O(N^{-1/2}),\quad
+    |p_j^t d|+|(S p_j)^t d|=O(N^{-1/2})\qquad(1\le j\le r).
+  \end{split}
+\end{equation}
+To see this, the unconditioned expectation of $\|B_0 S B_0\|_F^2$ is
+$\sum_i\|(B_0)_{i,:}\|^4\le\rho^2\|B\|_F^2$. By \eqref{eq:signs} applied entrywise, choose
+$\rho$ so that conditional failure of the first bound has probability below $1/4$.
+
+For the remaining bounds, the unconditioned second moments of $\|B_0s\|$ and $s^t B_0 s$ are
+at most $\|B\|_F^2$ and $2\|B\|_F^2$ by the zero diagonal. Those of $\|B_0 S p_j\|$ and
+$p_j^t S B_0 s$ are at most $2\|p_j\|_\infty^2\|B\|_F^2$ each, by pairing equal sign
+monomials. In the last expression the coefficient of $s_i s_k$ for $i<k$ is
+$(p_{j,i}+p_{j,k})(B_0)_{ik}$. Also $(S p_j)^t S B_0s=\lambda_j p_j^t s$ is small on
+$\mathcal E$, and each inner product of $e$ with $p_j$ or $S p_j$ is at most
+$\|p_j\|_\infty\|e\|_1$. Apply \eqref{eq:signs}, Markov's inequality and a union bound with
+sufficiently large constants. This proves \eqref{eq:cuts}.
+
+\paragraph{Correcting the cut.}
+We next show that a cut as in \eqref{eq:cuts} admits a vector $v$ with
+\begin{equation}\label{eq:repair}
+  \|v\|=O(1),\qquad \|d-(I+C)v\|_1=O(1).
+\end{equation}
+Let $E$ be the orthogonal projector for $|\lambda|\ge a_0$ in $B_0$. Inverting $B_0$ on its
+range on both sides of $B_0 S B_0$ gives $\|E S E\|\le\gamma/4$. Therefore
+\[
+  \|E w\|^2+\|E S w\|^2\le (1+\gamma/4)\|w\|^2.
+\]
+Indeed the row operator $w\mapsto(Ew,ESw)$ times its transpose has diagonal blocks $E$ and
+off-diagonal blocks $ESE$. Let $\mathcal W$ be the span of all $p_j,S p_j$. For
+$w\perp\mathcal W$, both $w$ and $S w$ are orthogonal to the high eigenvectors, so
+\[
+  |w^t Cw|
+    \le (1-\gamma)(\|E w\|^2+\|E S w\|^2)+2a_0\|w\|^2
+    \le (1-\gamma/2)\|w\|^2.
+\]
+Let $\Pi$ project onto $\mathcal W^\perp$. Solve $\Pi(I+C)v=\Pi d$ for $v\in\mathcal
+W^\perp$. The inverse norm of this compression is at most $2/\gamma$, hence $\|v\|=O(1)$.
+The residual lies in $\mathcal W$. Now $C p_j=\lambda_j p_j-SB_0 S p_j$ and $C S p_j=B_0 S
+p_j-\lambda_j S p_j$. By \eqref{eq:cuts} each inner product of the residual with the
+displayed spanning vectors is $O(N^{-1/2})$. Their Gram matrix has least eigenvalue at least
+$1-\gamma/4$ by the same $ESE$ bound. Thus the residual has norm $O(N^{-1/2})$ and one-norm
+$O(1)$. This proves \eqref{eq:repair}.
+
+Clip $v$ to $[-1/2,1/2]$ coordinatewise. The change has one-norm at most $2\|v\|^2$, so
+\eqref{eq:repair} persists as $C$ has column sums at most two. Replace each entry $C_{ij}$
+by $C_{ij}(1+v_i+v_j)$. These entries are nonnegative. Their row deficit vector is
+$d-(I+C)v+d\odot v$, whose one-norm is bounded by \eqref{eq:repair} and Cauchy--Schwarz.
+
+View the cut matrix just once, with positive signs indexing rows and negative signs indexing
+columns. Trim row excesses to one, then column excesses to one, only decreasing entries. The
+total trimmed mass is $O(1)$. The resulting rectangular matrix $Z$ has row and column sums
+at most one, total deficits $O(1)$ and
+\begin{equation}\label{eq:entropy}
+  \sum_{C_{ij}>0} Z_{ij}\log(Z_{ij}/C_{ij})\le O(1),
+\end{equation}
+with the sum taken in this rectangle. In fact $\sum Z_{ij}=N/2+O(1)$ and $\sum
+C_{ij}=N/2+O(1)$ by \eqref{eq:cuts}. Apply $x\log x\le x-1+(x-1)^2$ to the final ratios
+$x=Z_{ij}/C_{ij}$. The linear sum is $O(1)$ by the total masses. Before trimming the
+quadratic cost is bounded by $\sum C_{ij}(v_i+v_j)^2=O(1)$ by the row and column bounds.
+Trimming changes this quadratic sum by at most twice the mass removed, since $(x-1)^2$ is
+$2$-Lipschitz on $[0,2]$.
+
+\subsection{From crossing matchings to perfect matchings}\label{sec:finish}
+
+Let the rectangular sides have sizes $a,b$ and set $k=\lfloor\sum Z_{ij}\rfloor$. Since both
+deficits are bounded, $a,b,k=N/2+O(1)$. Pad to a square of side $a+b-k=N/2+O(1)$ by adding
+$b-k$ rows and $a-k$ columns. Complete $Z$ to a doubly stochastic matrix there. Indeed
+distribute the old row deficits into new columns of capacity one, and old column deficits
+into new rows of capacity one. This is possible since the respective capacities dominate the
+totals. The remaining new row and column totals both equal $\sum Z_{ij}-k$ and can be filled
+by their normalized outer product, or zeros if the total vanishes.
+
+Pad the original cut rectangle of $C$ by the same new entries. By \eqref{eq:capacity} and
+\eqref{eq:entropy} the padded permanent is at least $\exp(-N/2-O(1))$. Each permutation uses
+at least $k$ old edges and restricts to a crossing matching missing only a bounded number of
+vertices. The number of extensions per matching is polynomial since only boundedly many
+positions are left, and new weights are at most one. Hence the sum of the crossing products
+of $2B_{ij}$ over such matchings is at least $e^{-N/2}N^{-O(1)}$.
+
+Sum over the good signs and divide by $2^N$. For an upper bound on this average we may
+include every sign assignment and every crossing edge of the original graph. A matching of
+size $j$ crosses exactly $2^{N-j}$ sign assignments, so its factor $2^j$ cancels. Since the
+proportion of good signs is inverse polynomial, the unrestricted weight in $B$ of matchings
+missing only a bounded number of vertices is at least $e^{-N/2}N^{-O(1)}$.
+
+\paragraph{Short augmentations.}
+To see that augmenting costs only polynomial factors, first consider the case that $H_0$ is
+independent. All cross edges are then present. No permutation could use an edge inside
+$L_0$, so total support makes both halves independent. Apply \eqref{eq:capacity} to the
+scaled bipartite block to get \eqref{eq:lower}. In the remaining case $H_0$ has an internal
+edge. If $l^2<1/2$ every vertex of $H_0$ sends more than half its mass to $L_0$, hence has
+$x_i\ge1/(2l)$. The internal edge forces $l^2\ge\theta/(4l^2)$. Thus $l$ is bounded below
+and $W\le N/(\theta l)=O(N)$. Every positive entry of $B$ is at least
+$\theta/W^2=\Omega(N^{-2})$.
+
+If two exposed vertices are adjacent, add their edge. Otherwise, if the exposed set is
+independent, take two of its vertices $u,v$. All their neighbors are matched. The mates of
+the neighbors of $u$ and the neighbors of $v$ each number at least $N/2$ within at most
+$N-2$ matched vertices. Their intersection gives an augmenting path of length three. Each
+augmentation inserts at most two edges of weight $\Omega(N^{-2})$ and removes at most one of
+weight at most one. There are at most $O(N^4)$ choices to reverse it. A bounded number of
+augmentations therefore costs only a polynomial factor in the total weight. This proves
+\eqref{eq:lower} and Lemma~\ref{lem:graph}. \hfill\qedsymbol
+
+\begin{proof}[Proof of Theorem~\ref{thm:dirac}]
+A row set in the bipartite support of the adjacency matrix has at least as many neighbors as
+rows. For a nonempty set of size at most $N/2$ this follows from the minimum degree, and a
+larger set meets every column. If a positive entry cannot be extended to a permutation, the
+failed matching after fixing it gives a nonempty proper tight row set in the full support,
+by the alternating search in Section~\ref{sec:scaling}. Indeed, restoring the deleted column
+adds at most one neighbor to the deficient set, and the original support satisfies the
+matching condition. Such a set has exactly $N/2$ rows and $N/2$ neighbors, with all edges to
+those neighbors. Zero diagonal forces the two sets to be disjoint. The row set is an
+independent half and every perfect matching is a bijection across this cut. Apply
+Theorem~\ref{thm:half} to the cross matrix.
+
+In all other cases use Lemma~\ref{lem:scale} and scale by $q=1-1/N$ as in
+Section~\ref{sec:relative}. The determinant parameter in Lemma~\ref{lem:add} has
+$R=O_\theta(\log N)$ by Section~\ref{sec:half} and the chord bound on $B_*^2$. By
+Lemma~\ref{lem:graph} and \eqref{eq:diagonal} the normalized hafnian is at least inverse
+polynomial.
+
+There is no need to know that polynomial. Call Lemma~\ref{lem:add} successively with
+absolute errors $2^{-j}$, $j=1,2,\ldots$, until the real part $h$ of the estimate satisfies
+$h-2^{-j}>0$ and $2^{-j}\le(\epsilon/4)(h-2^{-j})$. If the normalized value is $H_*$, then
+$h-2^{-j}\le H_*$. The test succeeds once $2^{-j}\le\epsilon H_*/8$, and at acceptance the
+relative error is at most $\epsilon/4$. Undo the scalar and diagonal factors as before. The
+stopping rule takes $O_\theta(\log N+\log(2/\epsilon))$ iterations, and the total cost is
+polynomial. All sign averages in the proof were used solely to certify the stopping time.
+\end{proof}
+
+\section{Uniform blocks with a sparse interaction}\label{sec:blocks}
+
+The determinant in Theorem~\ref{thm:det} can give exponential running time when a sparse
+graph carries a constant fraction of the row weights. We give a second, independent
+algorithm for such couplings. Here the dense blocks have a particular form. The sparse graph
+can have arbitrary topology, with its endpoints shared across many block pairs.
+
+\begin{theorem}[Balanced block interactions]\label{thm:blocks}
+Fix integers $r\ge1$, $\Delta\ge0$ and a rational constant $0<\alpha\le1/r$. Partition the
+rows and columns of an $n\times n$ matrix into $r$ paired groups, each pair having the same
+size $n_a\ge\alpha n$ on both sides. Put
+\[
+  A=\diag(J_{n_a}/n_a)_{a=1}^r+S,\quad
+  T=32^{r-1},\qquad \rho=\min(\alpha/128,1/(64 T)).
+\]
+Here $J_m$ is the all-ones matrix of order $m$. Suppose $S$ is nonnegative rational with row
+and column sums at most $\rho$ and with at most $\Delta$ positive entries per line. Assume
+the total weight of $S$ leaving each group equals the total entering it, counting edges from
+row groups to column groups. No entrywise symmetry or balance at individual vertices is
+required. There is a deterministic FPTAS for $\per A$. Without additional scaling the
+bounded-degree representation can be recognized exactly in polynomial time.
+
+With the same incident weight and balance conditions and a supplied partition, allowing
+unrestricted support degree gives a deterministic $\exp(O_r(\log^2(n/\epsilon)))\poly(L)$
+scheme. Both algorithms also allow positive rational row and column scalings supplied with
+the representation.
+\end{theorem}
+
+\paragraph{Recognition.}
+First undo any supplied scalings, recording the product of their factors for the final
+answer. For $\alpha n>2\Delta$ two rows in the same group have at least $\alpha n$ common
+neighbors, while two in different groups have at most $2\Delta$. Thus the test for more than
+$2\Delta$ common neighbors must give the row groups as equivalence classes. Group columns in
+the same way. A row has more than $\Delta$ neighbors in just its paired column group. Verify
+the recovered representation by subtraction, including the aggregate weight tests. Check
+that there are $r$ paired groups of equal corresponding sizes and compare each size with
+$\alpha n$ by rational arithmetic. If $\alpha n\le 2\Delta$, then $n$ is bounded in terms of
+fixed constants and all partitions can be enumerated.
+
+\paragraph{Proof strategy.}
+The matching polynomial of Heilmann and Lieb~\cite{hl} and the vertex-deletion method of
+Bayati, Gamarnik, Katz, Nair and Tetali~\cite{bg} underlie the argument. Jain, Perkins, Sah
+and Sawhney~\cite{jpss} use Fourier inversion to count matchings of a prescribed size
+bounded away from the maximum in bounded-degree graphs. Here we must enforce equality of
+incoming and outgoing counts at every block while accounting for the factorial number of
+dense completions. We encode both constraints in an integral. A positive change of radii
+controls the cancellation in the Fourier average.
+
+\subsection{An integral for dense completions}\label{sec:radial}
+
+In a matching $M$ of the bipartite support of $S$ let $k_a,l_a$ count the rows and columns
+it uses in group $a$, respectively. Write $s(M)=\prod_{ij\in M} S_{ij}$. Choose which
+factors in the permanent come from $S$, even at positions where both summands are positive.
+A dense completion exists precisely when $k_a=l_a$ for every $a$. Therefore
+\begin{equation}\label{eq:balanced}
+  \per A=\sum_{M:\ k=l}s(M)
+                   \prod_a\frac{(n_a-k_a)!}{n_a^{n_a-k_a}}.
+\end{equation}
+For $x_a>0$ and nonzero complex $z_a$, define the matching sum
+\[
+  Z_x(z)=\sum_M \prod_{ij\in M}
+  \frac{S_{ij}}{\sqrt{x_a x_b}}\frac{z_a}{z_b},
+  \qquad a=\operatorname{group}(i),\quad b=\operatorname{group}(j).
+\]
+Let $C(x)$ be its constant Laurent coefficient. Taking this coefficient enforces $k=l$ and
+leaves the radial factor $\prod_a x_a^{-k_a}$. Integrating each surviving monomial using
+$\int_0^\infty e^{-m x}x^h\,dx=h!/m^{h+1}$ gives
+\begin{equation}\label{eq:integral}
+  \per A=\int_{(0,\infty)^r}
+           C(x)\prod_{a=1}^r \left(n_a e^{-n_a x_a} x_a^{n_a}\,dx_a\right) .
+\end{equation}
+
+\paragraph{Radial tails.} The box $[1/4,2]^r$ loses at most $O_r(e^{-c\alpha n})$ of
+\eqref{eq:integral} for absolute $c>0$. Indeed, relative to the empty matching term a
+matching of size $k$ costs at most $e^k s(M)$, since the largest $h$ integers in $[m]$ have
+geometric mean at least $(m!)^{1/m}\ge m/e$ by integrating the logarithm. At size $k$ the
+sum of $s(M)$ is at most $(n\rho)^k/k!$, by ordering edges and dropping restrictions. For
+$k\ge\alpha n/4$ the resulting bound is at most $(4e^2\rho/\alpha)^k\le 2^{-k}$.
+
+For $k<\alpha n/4$, the normalized integrand of each balanced term is a product of gamma
+densities with shapes $h=n_a-k_a+1\in[3n_a/4,n_a+1]$ and rates $n_a$. By exponential Markov,
+the probability below $1/4$ is at most $e^{n_a/4}2^{-h}$, and that above 2 is at most
+$e^{-n_a}2^h$. These estimates follow by changing the rate in the integral. They prove the
+claim, with an explicit bound $2^{1-\alpha n/4}+3r e^{-\alpha n/4}$.
+
+The test can be made rational. With $m=\min_a n_a$, the same argument replaces $\alpha n$ by
+$m$ in the tail bound, since $\rho\le m/(128n)$. A dyadic upper bound is $(2+3r)2^{-\lfloor
+m/4\rfloor}$. If this exceeds $\epsilon/10$, use exact column-subset dynamic programming,
+extending each partial injection by one unused column. This costs $O(n2^n)$ arithmetic
+operations on numbers of polynomial bit length. In this branch
+$n=O_\alpha(\log(r/\epsilon))$.
+
+\subsection{A positive tilt with polynomial loss}\label{sec:tilt}
+
+To compute the constant coefficient by Fourier averaging we need an upper bound on the size
+of the values being averaged. On the radial box we claim
+\begin{equation}\label{eq:tilt}
+  C(x)\ge (2n+1)^{-3r}\min_{1\le y_i\le T} Z_x(y).
+\end{equation}
+\paragraph{Locating the minimum.} The minimum over all positive $y_i$ is achieved in the
+indicated box. Put $y_i=e^{u_i}$. The sum is convex in $u$ and invariant under common
+translation. Minimize on $[0,\log T]^r$ and among minimizers minimize $\sum u_i$. For $r=1$
+the assertion is immediate. For $r>1$ the minimum coordinate is zero. If the full range is
+$\log T$, the sorted coordinates have a gap at least $\log32$. Across the cut at this gap
+the sums of original $S$ weights in each direction agree by aggregate balance.
+
+For all parameters in the box, tilted edge activities have absolute incident sums at most
+$4T\rho\le1/16$. Under the positive matching law an edge of activity $w$ is present with
+probability $w$ times the probability that its endpoints are both free, by deletion. That
+probability of being free is at least $1-2/16$, by a union bound. Thus edges leaving the
+upper side of the gap have occupation probabilities at least $(1-2/16)\,32 S_{ij}/2$, and
+incoming edges have probabilities at most $4S_{ij}/32$. The derivative of $\log Z_x(e^u)$
+for raising all upper coordinates is the expected outgoing count minus the expected incoming
+count. It is positive if the crossing mass is positive. Lowering them a little decreases the
+objective. If the crossing mass vanishes, lowering them preserves the objective and
+decreases $\sum u_i$. Both contradict the choice. The range is therefore shorter than $\log
+T$, so common translation puts a minimizer in the interior. Convexity proves global
+minimality.
+
+\paragraph{Stability.} For the coefficient bound, $P(z)=Z_x(z)\prod_a z_a^{n_a}$ is a
+polynomial of total degree $n$ with nonnegative coefficients and has no zero if all
+variables have positive imaginary part. To see this, for any graph use the signed matching
+polynomial
+\[
+  \sum_M(-1)^{|M|}\prod_{e\in M} w_e\prod_{v\ {\mathrm{free}}} t_v
+\]
+with nonnegative edge weights. Denote this polynomial by $F_G$ and set
+$\mathcal R_{G,v}=F_G/F_{G-v}$. Deletion gives
+$\mathcal R_{G,v}=t_v-\sum_{u\sim v} w_{vu}/\mathcal R_{G-v,u}$.
+If all $t_v$ have positive imaginary part, so does every ratio by induction. This proves
+nonvanishing. Substitute $t_i=-1/z_a$ on rows, $t_j=z_b$ on columns, and
+$w_{ij}=S_{ij}/\sqrt{x_a x_b}$. Dividing by the monomer product gives $Z_x(z)$, proving the
+assertion.
+
+\paragraph{Extracting coefficients.} For a nonzero nonnegative univariate polynomial $f$ of
+degree at most $n$ with only nonpositive real roots,
+\[
+  [t^h]f\ge(2n+1)^{-3}\inf_{t>0} f(t)t^{-h}.
+\]
+Exponents outside the support give zero infimum and endpoints follow by limits. For an
+interior exponent choose $t>0$ so that the masses $p_j=t^j [z^j]f(z)/f(t)$ have mean $h$.
+This is possible by continuity since the mean tends to the endpoint exponents as $t$ tends
+to zero and infinity. These masses have no internal zero and are log-concave. Indeed
+convolution with a pair $(a,b)\ge0$ preserves this property by expanding the adjacent
+quadratic difference, whose mixed term is $ab(p_j p_{j-1}-p_{j-2}p_{j+1})\ge0$. Apply this
+to the linear factors. If the mass at $h$ is below $1/2$, the first absolute moment about
+$h$ exceeds $1/2$. Each side then contributes over $1/4$ to this moment, hence has a point
+of mass at least $1/(4n^2)$. Log-concavity gives at least that mass between these points.
+This proves the bound since $p_h\ge (2n+1)^{-3}$.
+
+Fixing the other arguments positive in $P$ gives the required real-rootedness by the limit
+argument in Section~\ref{sec:scaling}. Extracting a coefficient preserves upper half-plane
+nonvanishing or gives zero by differentiation and specialization. Extract the powers
+$z_a^{n_a}$ successively, each time taking the infimum after dividing by the prescribed
+powers of the remaining variables. After $r$ steps the lower bound is
+$(2n+1)^{-3r}\inf_{y>0}P(y)/\prod_a y_a^{n_a}$, which proves \eqref{eq:tilt}. The balanced
+empty term ensures the coefficient is positive.
+
+\subsection{Deterministic evaluation}\label{sec:evaluate}
+
+\paragraph{Vertex deletion.} For a graph with complex edge activities of absolute incident
+sum at most $1/16$, write $Z_G$ for its matching sum. Deletion at $v$ gives the ratio
+\[
+  R_{G,v}=\frac{Z_{G-v}}{Z_G}=\left(1+\sum_{u\sim v}w_{vu}R_{G-v,u}\right)^{-1}.
+\]
+Induction shows all denominators have modulus in $[7/8,9/8]$ and all ratios have modulus at
+most two. The map is Lipschitz with constant at most $(8/7)^2/16<1/2$ for the maximum error
+on its inputs of modulus at most two. Cutting the recursion at depth $h$ with boundary one
+therefore costs at most $3\cdot2^{-h}$ per ratio. Multiply the reciprocals for consecutive
+vertex deletions to reconstruct the sum. The relative complex error, meaning absolute error
+divided by the modulus of the exact answer, is at most $\nu$ with $h=O(\log(n/\nu))$ by the
+product bound $(1+c2^{-h})^{2n}-1$. The cost is polynomial in $n/\nu$ for fixed $\Delta$ and
+at most $\exp(O(\log^2(n/\nu)))$ otherwise.
+
+\paragraph{Tilt and Fourier grids.} Use a grid of mesh at most $1/(4n)$ in each $u_i$ in the
+tilt box, including the endpoints. For $r>1$, $16n(r-1)$ equal subdivisions of $[0,\log T]$
+suffice, and for $r=1$ use $u_1=0$. Every monomial changes by a factor at most $e^{1/2}$
+from the nearest such point. Choosing the smallest positive estimate with relative accuracy
+$1/8$ gives $Z_x(y)\le 3(2n+1)^{3r} C(x)$ by \eqref{eq:tilt}.
+
+Evaluate at $z_a=y_a\omega_a$ where the $\omega_a$ range independently over all $(2n+1)$-st
+roots of unity. The finite geometric series gives
+\[
+  C(x)=\frac{1}{(2n+1)^r}
+     \sum_{\omega_1^{2n+1}=\cdots=\omega_r^{2n+1}=1}
+     Z_x(y_1\omega_1,\ldots,y_r\omega_r),
+\]
+since every Laurent exponent lies between $-n$ and $n$. Each absolute value is at most
+$Z_x(y)$. Consequently the ratio algorithm with $\nu=\epsilon/(100(2n+1)^{3r})$ suffices for
+relative error below $\epsilon/20$ in the average, taking its real part.
+
+\paragraph{Radial grid and precision.} Integrate on the box by a rectangular midpoint grid
+of mesh at most $\epsilon/(200rn)$. Each positive monomial of the integrand in
+\eqref{eq:integral} has logarithmic derivative $-n_a+(n_a-k_a)/x_a$ in coordinate $a$, of
+modulus at most $5n$, so the whole sum varies by a factor at most $e^{\epsilon/40}$ on a
+cell. Combining this estimate, the discarded tails and the evaluation errors leaves more
+than $\epsilon/4$ relative error for rounding. All grids have polynomial size for fixed $r$.
+
+Complex exponentials, square roots and positive real exponentials can be approximated by
+range reduction, Taylor series and bisection. For example $\pi$ for the roots of unity can
+be obtained from $16\arctan(1/5)-4\arctan(1/239)$ by the geometric-integral series. For the
+log grid one can use the power series for $\log 2=2\sum_{h\ge0}3^{-2h-1}/(2h+1)$. Guard bits
+keep the incident sums below $1/12$, where the denominator modulus is at least $5/6$ and the
+contraction factor is at most $(6/5)^2/12<1/2$. Errors of $O(\nu/n)$ per ratio suffice,
+achieved by errors $O(\nu/n^2)$ per edge or elementary operation with a sufficiently small
+constant. Products and sums can also be kept to absolute precision $2^{-O(n+\log(1/\nu)+\log
+L)}$ with a sufficiently large exponent, since the modulus of each partition sum lies
+between $(7/8)^{2n}$ and $(9/8)^{2n}$, the integrand scale on the box is $e^{O_r(n)}$ in
+either direction and the empty term of \eqref{eq:balanced} is at least $e^{-n}$. This proves
+Theorem~\ref{thm:blocks}. \hfill\qedsymbol
+
+\paragraph{An example with exponentially large determinant cost.} Use two equal groups of
+size $m$, with each off-diagonal block equal to $\rho$ times the normalized incidence matrix
+of any regular bipartite graph of fixed degree $\Delta\ge1$. The two graphs can be
+unrelated. The full matrix divided by $1+\rho$ is doubly stochastic, with squared norm at
+least $2m\rho^2/(\Delta(1+\rho)^2)$.
+
+Each crossing block contains a permutation by the matching argument of
+Section~\ref{sec:scaling}. Even restricting crossings to these two permutations,
+contributions with $j$ edges each way relative to the empty term are
+$((m\rho/\Delta)^j/j!)^2$, at least $4^j$ for $j=\lfloor m\rho/(2\Delta)\rfloor$. Meanwhile
+the combined relative contribution of at most $\beta n$ sparse edges is at most
+$\sum_{k\le\beta n}\binom nk(e\rho)^k$ by the row bound in \eqref{eq:balanced}. Its
+exponential rate tends to zero as $\beta\downarrow0$, by $\binom nk\le(en/k)^k$. Hence for
+some constant $\beta>0$ all but an exponentially small part uses more than $\beta n$ sparse
+edges. This is a linear-size interaction across the cut.
+
+\subsection{Unbounded degree with small incident powers}\label{sec:power}
+
+For a supplied partition, Theorem~\ref{thm:blocks} still gives an FPTAS if we replace the
+degree bound by the following condition on each row and column $v$, for fixed rational
+$0<p<1$,
+\begin{equation}\label{eq:powers}
+  \sum_{e\ni v}(8T S_e)^p\le1.
+\end{equation}
+At bounded degree the left side is at most $\Delta^{1-p}(8T\rho)^p<1$ for $p$ close
+enough to one. Dense tails of tiny weights are also allowed. For a test with slack, use
+integer powers and bisection to round each term upward within $1/(8n)$. Accept if each
+rounded sum is at most one. This certifies \eqref{eq:powers} and accepts whenever all true
+sums are at most $3/4$.
+
+The recursions in Section~\ref{sec:evaluate} satisfy
+\[
+  |R-\widehat R|\le\sum_{e=vu}8T S_e\,|R_u-\widehat R_u|,
+\]
+since $(8/7)^2|w_e|\le8TS_e$. Assign each path weight $w=\prod_e 8TS_e$ and return
+one when $w\le\tau$. By \eqref{eq:powers}, expansion cannot increase the sum of $w^p$,
+initially one. The stopped leaves contribute error at most
+$3\sum w\le3\tau^{1-p}\sum w^p\le3\tau^{1-p}$.
+
+At most $\tau^{-p}$ internal vertices occur per level. Depth is $O(\log(1/\tau))$ since
+$8TS_e\le1/8$, and testing the children costs at most $n$ per vertex. Take the largest
+power of two $\tau$ with $3\tau^{1-p}\le\nu/(100n)$. The original rational weights
+determine the stopping tests, and the same contraction controls rounding.
+
+Mira-Cult~\cite{mira} takes powers after normalization by a reference permutation and
+bounds a sum over walks. That criterion forces a unique permutation of maximum product.
+Condition \eqref{eq:powers} tests only the added matrix. With $S=0$ and a uniform block of
+order at least two, many permutations attain the maximum.
+
+\section{Scope of the finite checks}\label{sec:checks}
+
+The accompanying Python program uses integers and rational arithmetic.
+The following comparisons test finite identities and examples. The
+analytic estimates, uniform lower bounds and bit-complexity guarantees
+are proved above. The program implements neither the full approximation
+algorithms nor a formal proof.
+
+\paragraph{Gaussian and determinant identities.}
+For five real kernels and two exceptional-set rules, direct partial matching
+sums agree through degree seven with completion of the square, affine
+insertions and inclusion--exclusion. Each subset is checked for the
+vanishing orders used after \eqref{eq:expand}. On four coordinates,
+reciprocal determinants computed from signed principal minors agree with
+multiset permanents through degree six. The program checks \eqref{eq:prefix}
+and pruning at three thresholds.
+
+For $1\le j\le10$ the program checks the Hermite weight formula without
+approximating roots. Write $D_j(x)=\sum_{h<j}H_h(x)^2/h!$ and let $C_j$
+be the first diagonal cofactor of $xI$ minus the Jacobi matrix.
+The congruence $D_jC_j\equiv H'_j\pmod{H_j}$ identifies the residues of
+$C_j/H_j$ with the node weights. The program compares the resulting moments
+through degree 24 with walk sums. Two six-coordinate tensor integrals give
+$0$ and $7/2738$. A four-coordinate example with a split at $1/2$, three
+nodes and covariance degree two gives $3/16$ after removal of the common
+normalization, including a correction of $-9/256$.
+
+\paragraph{Matrices and graphs.}
+The program checks 24 two-block permanents, their determinant identity
+for block sizes at most three, dependence on crossing endpoints and a
+six-group cycle. It enumerates all $7{,}343$ labelled binary $4\times4$
+matrices of minimum line sum two or more, of which $540$ lose entries on
+trimming. For all $1{,}858$ labelled simple graphs on six vertices of
+minimum degree at least three, it checks existence of perfect matchings,
+the independent-half reduction where needed and the short augmentations.
+A weighted example checks unconditional cut moments and the crossing
+average. On two four-cliques joined by a light matching, $72$ constrained
+systems with prescribed block modes give $48$ nonzero corrections.
+The tests check residuals and trimming, with clipping inactive.
+A rectangular example checks completion by extra vertices.
+
+\paragraph{Block interactions.}
+For three paired groups the sum in \eqref{eq:balanced} agrees with the
+direct permanent. Of $1{,}092$ sparse matchings, $288$ are balanced.
+The Fourier filter is checked by exact residue classes, and vertex deletion
+at three real phase choices is compared with direct enumeration. Both
+fixed-depth truncation and path pruning at $p=1/2$ are tested. These
+comparisons do not perform the radial integration or optimize the tilt.
+
+\section*{Author contributions and use of AI}
+Peiwei Wu and Qian Peng conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{99}
+\small
+\raggedright
+\setlength{\parsep}{0pt}
+\setlength{\itemsep}{4.5pt}
+\bibitem{bs}
+A.~Barvinok and A.~Samorodnitsky.
+Permanent of doubly stochastic matrices with bounded Frobenius norm.
+Problem~9 in \emph{Discrete Geometry}, Oberwolfach Report 44/2008,
+\emph{Oberwolfach Reports} \textbf{5}(4), 2549--2550.
+\doi{10.4171/OWR/2008/44}.
+
+\bibitem{bg}
+M.~Bayati, D.~Gamarnik, D.~Katz, C.~Nair and P.~Tetali.
+Simple deterministic approximation algorithms for counting matchings.
+In \emph{Proceedings of the 39th ACM Symposium on Theory of Computing},
+122--127, 2007. \doi{10.1145/1250790.1250809}.
+
+\bibitem{ck}
+B.~Cuckler and J.~Kahn.
+Hamiltonian cycles in Dirac graphs.
+\emph{Combinatorica} \textbf{29}(3), 299--326, 2009.
+\doi{10.1007/s00493-009-2360-2}.
+
+\bibitem{dj}
+D.~Dong and V.~Jain.
+A deterministic $(1+\varepsilon)^n$ approximation for the permanent of a
+nonnegative matrix. \arxiv{2609.11049}, 2026.
+
+\bibitem{gurvits}
+L.~Gurvits.
+Van der Waerden/Schrijver-Valiant like conjectures and stable (aka
+hyperbolic) homogeneous polynomials: One theorem for all.
+\emph{Electronic Journal of Combinatorics} \textbf{15}(1), R66, 2008.
+\doi{10.37236/790}.
+
+\bibitem{hl}
+O.~J.~Heilmann and E.~H.~Lieb.
+Theory of monomer-dimer systems.
+\emph{Communications in Mathematical Physics} \textbf{25}(3), 190--232,
+1972. \doi{10.1007/BF01877590}.
+
+\bibitem{jpss}
+V.~Jain, W.~Perkins, A.~Sah and M.~Sawhney.
+Approximate counting and sampling via local central limit theorems.
+In \emph{Proceedings of the 54th Annual ACM SIGACT Symposium on Theory of
+Computing}, 1473--1486, 2022. \doi{10.1145/3519935.3519957}.
+
+\bibitem{jsv}
+M.~Jerrum, A.~Sinclair and E.~Vigoda.
+A polynomial-time approximation algorithm for the permanent of a matrix
+with nonnegative entries.
+\emph{Journal of the ACM} \textbf{51}(4), 671--697, 2004.
+\doi{10.1145/1008731.1008738}.
+
+\bibitem{kriebel}
+A.~Kriebel.
+An explicit Frobenius corollary of established marginal entropy bounds
+for permanents. Preprint, 2026. \doi{10.5281/zenodo.23430776}.
+
+\bibitem{klm}
+S.~Kudria, J.~Luo and M.~Majid.
+Subexponential approximation of the permanent in deterministic polynomial
+time. \arxiv{2609.10516}, 2026.
+
+\bibitem{lsw}
+N.~Linial, A.~Samorodnitsky and A.~Wigderson.
+A deterministic strongly polynomial algorithm for matrix scaling and
+approximate permanents. \emph{Combinatorica} \textbf{20}(4), 545--568,
+2000. \doi{10.1007/s004930070007}.
+
+\bibitem{mcc}
+P.~McCullagh.
+An asymptotic approximation for the permanent of a doubly stochastic
+matrix. \emph{Journal of Statistical Computation and Simulation}
+\textbf{84}(2), 404--414, 2014. \doi{10.1080/00949655.2012.712122}.
+
+\bibitem{mira}
+Mira-Cult.
+A deterministic permanent FPTAS under a fractional spectral budget.
+\href{https://github.com/Mira-Cult/math/tree/main/notes/roundups/2026-12-rainbow-schur/writeups/fractional-spectral-permanent}{Research note, GitHub repository \texttt{Mira-Cult/math}}, 2026.
+
+\bibitem{nguyen}
+T.~Nguyen.
+Random-order entropy bounds for permanents and two conjectures of
+Gurvits and Samorodnitsky. \arxiv{2612.40351}, 2026.
+
+\bibitem{yi}
+Z.~Yi.
+Diffuse Gaussian truncation for deterministic approximate counting.
+\arxiv{2609.04079}, 2026.
+\end{thebibliography}
+\end{document}

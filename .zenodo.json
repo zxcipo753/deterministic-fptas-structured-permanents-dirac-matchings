@@ -1,0 +1,27 @@
+{
+  "title": "Deterministic relative approximation of permanents by a regularized determinant bound",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "version": "1.0.0",
+  "publication_date": "2026-12-30",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    },
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    }
+  ],
+  "description": "We give a deterministic algorithm for approximating the permanent of a nonnegative rational matrix to relative error ε. Let P be the doubly stochastic scaling after removing entries unused by positive permutations. For a matrix of order n ≥ 1 with positive permanent, the bit complexity is polynomial in the input length, 1/ε and det(I − (1 − 1/(2n))² PᵀP)⁻¹. This gives a fully polynomial-time approximation scheme (FPTAS) whenever the squared Frobenius norm of P is bounded, without a spectral gap assumption. We deduce such a scheme for matrices in [0,1] with at least ⌈n/2⌉ − d entries bounded below by a fixed positive constant in each row and column, for fixed d. We also obtain a deterministic FPTAS for weighted perfect matchings in all even-order Dirac graphs with weights in a fixed positive interval. The proof combines Gaussian integration with a search over principal submatrices and a lower bound from balanced cuts. A separate FPTAS treats a fixed number of uniform dense blocks coupled by a bounded-degree matrix of small incident weight and balanced aggregate flow.",
+  "keywords": [
+    "permanent",
+    "hafnian",
+    "approximate counting",
+    "Dirac graphs",
+    "matrix scaling"
+  ]
+}

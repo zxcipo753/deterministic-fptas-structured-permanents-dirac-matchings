@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite the preprint and its companion verification program if you use this work."
+type: software
+title: "Deterministic relative approximation of permanents by a regularized determinant bound"
+version: 1.0.0
+date-released: 2026-12-30
+authors:
+  - family-names: Wu
+    given-names: Peiwei
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+  - family-names: Peng
+    given-names: Qian
+    email: qianpeng@student.unimelb.edu.au
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+repository-code: "https://github.com/zxcipo753/deterministic-fptas-structured-permanents-dirac-matchings"
+license: CC-BY-4.0
+keywords:
+  - permanent
+  - hafnian
+  - approximate counting
+  - Dirac graphs
+  - matrix scaling
